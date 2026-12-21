@@ -69,6 +69,8 @@ enum NapReviewStore {
     /// Pending and declined windows older than this are forgotten, so neither list can grow without end.
     static let retentionHours: Double = 36
 
+    private static func retentionCutoff(_ now: Int) -> Int { now - Int(retentionHours * 3_600) }
+
     /// Whether a freshly detected window is worth asking about: not already queued, and not one the
     /// wearer has already declined. Pure, so the rule is testable without any stored state.
     static func shouldEnqueue(_ candidate: PendingNap, pending: [PendingNap], dismissedIds: Set<String>) -> Bool {
@@ -78,12 +80,12 @@ enum NapReviewStore {
     /// The windows still worth showing: everything whose end is within the retention window. Pure for the
     /// same reason — the pruning rule is the part that goes wrong silently.
     static func retained(_ items: [PendingNap], now: Int) -> [PendingNap] {
-        let cutoff = now - Int(retentionHours * 3_600)
+        let cutoff = retentionCutoff(now)
         return items.filter { $0.end >= cutoff }.sorted { $0.start > $1.start }
     }
 
     static func retainedIds(_ ids: [String], now: Int) -> [String] {
-        let cutoff = now - Int(retentionHours * 3_600)
+        let cutoff = retentionCutoff(now)
         return ids.filter { id in
             guard let end = Int(id.split(separator: "|").last.map(String.init) ?? "") else { return false }
             return end >= cutoff
@@ -98,12 +100,15 @@ enum NapReviewStore {
 
     @MainActor
     @discardableResult
-    static func reconcile(adding candidate: PendingNap? = nil, recordedSleep: [NapDetector.ReviewSpan],
+    static func reconcile(adding candidate: NapDetector.Candidate? = nil, recordedSleep: [NapDetector.ReviewSpan],
                           now: Int = Int(Date().timeIntervalSince1970), _ d: UserDefaults = .standard) -> [PendingNap] {
         let current = pending(now: now, d)
         let dismissed = retainedIds(d.stringArray(forKey: dismissedKey) ?? [], now: now)
-        let candidates = retained(current + (candidate.map { [$0] } ?? []), now: now)
-        let next = NapDetector.reconcileReview(candidates.map(\.candidate), dismissedIds: dismissed,
+        var candidates = current.map(\.candidate)
+        if let candidate, candidate.end >= retentionCutoff(now) {
+            candidates.append(candidate)
+        }
+        let next = NapDetector.reconcileReview(candidates, dismissedIds: dismissed,
                                                recordedSleep: recordedSleep).map(PendingNap.init)
         if next != current { write(next, d) }
         return next

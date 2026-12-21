@@ -53,6 +53,7 @@ public enum NapDetector {
 
     public static func reconcileReview(_ candidates: [Candidate], dismissedIds: [String],
                                        recordedSleep: [ReviewSpan]) -> [Candidate] {
+        guard !candidates.isEmpty else { return [] }
         let dismissed = dismissedIds.compactMap(ReviewSpan.init)
         func eligible(_ candidate: Candidate) -> Bool {
             let span = candidate.reviewSpan
@@ -68,20 +69,20 @@ public enum NapDetector {
         }
         var merged: [Candidate] = []
         for candidate in ordered {
+            // Both spans already passed eligibility. Only a positive gap can bridge recorded sleep.
             guard let previous = merged.last, previous.reviewSpan.isNear(candidate.reviewSpan),
-                  !recordedSleep.contains(where: {
-                      ReviewSpan(start: previous.start, end: max(previous.end, candidate.end)).overlaps($0)
+                  candidate.start <= previous.end || !recordedSleep.contains(where: {
+                      ReviewSpan(start: previous.end, end: candidate.start).overlaps($0)
                   }) else {
                 merged.append(candidate)
                 continue
             }
-            if candidate.end > previous.end {
-                merged[merged.count - 1] = Candidate(
-                    start: previous.start, end: candidate.end, meanHr: nil,
-                    confidence: max(previous.confidence, candidate.confidence))
-            }
+            guard candidate.end > previous.end else { continue }
+            merged[merged.count - 1] = Candidate(
+                start: previous.start, end: candidate.end, meanHr: nil,
+                confidence: max(previous.confidence, candidate.confidence))
         }
-        return Array(merged.filter(eligible).reversed())
+        return merged.reversed()
     }
 
     public struct Decision: Equatable, Sendable {

@@ -6611,7 +6611,7 @@ public final class BLEManager: NSObject, ObservableObject {
                                                 config: NapReviewPrefs.config())
             guard decision.verdict == .nap, let candidate = decision.candidate,
                   candidate.end > highWater else { return }
-            let pending = NapReviewStore.reconcile(adding: PendingNap(candidate), recordedSleep: recordedSleep, now: nowSec)
+            let pending = NapReviewStore.reconcile(adding: candidate, recordedSleep: recordedSleep, now: nowSec)
             NapReviewPrefs.setHighWater(candidate.end)
             if pending.contains(where: { $0.start <= candidate.start && $0.end >= candidate.end }) {
                 log("Nap: a \(candidate.durationS / 60)-min window is waiting for your yes or no.")
