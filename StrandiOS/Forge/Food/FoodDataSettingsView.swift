@@ -44,6 +44,7 @@ struct FoodDataSettingsView: View {
                             .foregroundStyle(ForgeColor.secondary)
                     }
                 }
+                FastingSettingsSection()
                 Section {
                     Picker("Branded products", selection: $modeRaw) {
                         Text("Off").tag(FoodProductDataMode.none.rawValue)
@@ -157,6 +158,48 @@ struct FoodDataSettingsView: View {
             guard await !FoodReminders.set(key, on: on) else { return }
             if key == FoodReminders.morningKey { morningOn = false } else { eveningOn = false }
             remindersDenied = true
+        }
+    }
+}
+
+private struct FastingSettingsSection: View {
+    @EnvironmentObject private var repo: Repository
+    @State private var settings = FastingTimer.Automation()
+    @State private var stored: FastingTimer.Automation?
+    @State private var saving = false
+
+    var body: some View {
+        Section("Fasting timer") {
+            Toggle("Start a fast after logging dinner", isOn: $settings.afterDinner)
+            if settings.afterDinner {
+                Stepper(value: $settings.delayMinutes, in: 0...720, step: 5) {
+                    LabeledContent("Start delay") { Text("\(settings.delayMinutes) min") }
+                }
+            }
+            Toggle("End a fast when I log food", isOn: $settings.endWithFood)
+        }
+        .disabled(stored == nil || saving)
+        .task {
+            guard let store = await repo.storeHandle(),
+                  let value = try? await FastingTimer.automation(store: store) else { return }
+            settings = value
+            stored = value
+        }
+        .onChange(of: settings) { _, value in
+            guard let stored, stored != value, !saving else { return }
+            saving = true
+            Task {
+                defer { saving = false }
+                guard let store = await repo.storeHandle() else { return }
+                do {
+                    try await FastingTimer.configure(value, store: store)
+                    self.stored = value
+                } catch {
+                    settings = stored
+                    return
+                }
+                await ForgeFastingModel.shared.load(repo: repo)
+            }
         }
     }
 }

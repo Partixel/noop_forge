@@ -276,7 +276,7 @@ internal fun ForgeFoodBlockPage(text: String, onBack: () -> Unit) {
             saving = true
             val logged = withContext(Dispatchers.IO) { CoreFoodBlock.log(block, eaten) }
             if (logged != null) {
-                withContext(Dispatchers.IO) { FoodHealthConnect.wrote(context, logged.second) }
+                withContext(Dispatchers.IO) { foodLogged(context, logged.second) }
                 onBack()
             }
             saving = false

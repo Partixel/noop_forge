@@ -90,6 +90,7 @@ import com.noop.R
 import com.noop.core.CoreDietPlan
 import com.noop.core.CoreEnergyPlan
 import com.noop.core.CoreFood
+import com.noop.core.CoreFasting
 import com.noop.core.CoreRead
 import com.noop.ingest.FoodHealthConnect
 import kotlinx.coroutines.Dispatchers
@@ -409,7 +410,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
             scope.launch {
                 val at = if (day == logicalDayNow()) Instant.now().epochSecond
                          else day.atTime(LocalTime.NOON).atZone(ZoneId.systemDefault()).toEpochSecond()
-                withContext(Dispatchers.IO) { FoodHealthConnect.wrote(context, CoreFood.logCart(listOf(line), at, null)) }
+                withContext(Dispatchers.IO) { foodLogged(context, CoreFood.logCart(listOf(line), at, null)) }
                 reload()
             }
         }
@@ -425,7 +426,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
         FoodCopyDialog(day, onDismiss = { copyingMeal = null }, onCopy = { days ->
             copyingMeal = null
             scope.launch {
-                withContext(Dispatchers.IO) { FoodHealthConnect.wrote(context, CoreFood.copy(meal.entries.map { it.id }, days)) }
+                withContext(Dispatchers.IO) { foodLogged(context, CoreFood.copy(meal.entries.map { it.id }, days)) }
                 reload()
             }
         })
@@ -718,7 +719,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                             scope.launch {
                                 val at = if (day == logicalDayNow()) Instant.now().epochSecond
                                          else day.atTime(LocalTime.NOON).atZone(ZoneId.systemDefault()).toEpochSecond()
-                                withContext(Dispatchers.IO) { FoodHealthConnect.wrote(context, com.noop.core.CoreFoodNotes.log(kept.id, at)) }
+                                withContext(Dispatchers.IO) { foodLogged(context, com.noop.core.CoreFoodNotes.log(kept.id, at)) }
                                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                 reload()
                             }
@@ -762,7 +763,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         habit?.let { h ->
                             FoodHabitCard(h, onAdd = {
                                 scope.launch {
-                                    withContext(Dispatchers.IO) { FoodHealthConnect.wrote(context, CoreFood.copy(h.entries.map { it.id }, listOf(day.toString()))) }
+                                    withContext(Dispatchers.IO) { foodLogged(context, CoreFood.copy(h.entries.map { it.id }, listOf(day.toString()))) }
                                     haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                     reload()
                                 }
@@ -1337,7 +1338,7 @@ private fun ForgeFoodAddPage(day: LocalDate, slot: CoreFood.Slot? = null, onBack
         FoodQuickDialog(onDismiss = { quick = false; quickFailed = false }, failed = quickFailed) { name, kcal, p, c, f ->
             scope.launch {
                 val saved = withContext(Dispatchers.IO) {
-                    CoreFood.quick(name, kcal, p, c, f, atEpoch, meal).also { if (it.isNotEmpty()) FoodHealthConnect.wrote(context, it) }
+                    CoreFood.quick(name, kcal, p, c, f, atEpoch, meal).also { foodLogged(context, it) }
                 }
                 if (saved.isEmpty()) { quickFailed = true; return@launch }
                 quickFailed = false; quick = false
@@ -1379,7 +1380,7 @@ private fun ForgeFoodAddPage(day: LocalDate, slot: CoreFood.Slot? = null, onBack
             FoodPotsCard(pots, onLog = { pot, servings ->
                 scope.launch {
                     withContext(Dispatchers.IO) {
-                        FoodHealthConnect.wrote(context, com.noop.core.CoreFoodBlock.logPortion(pot.id, servings, atEpoch, meal ?: slot?.mark))
+                        foodLogged(context, com.noop.core.CoreFoodBlock.logPortion(pot.id, servings, atEpoch, meal ?: slot?.mark))
                     }
                     if (cart.isEmpty()) onBack() else listRevision++
                 }
@@ -1399,7 +1400,7 @@ private fun ForgeFoodAddPage(day: LocalDate, slot: CoreFood.Slot? = null, onBack
                 meals.forEach { kept ->
                     SavedMealRow(kept, onLog = {
                         scope.launch {
-                            withContext(Dispatchers.IO) { FoodHealthConnect.wrote(context, com.noop.core.CoreFoodNotes.log(kept.id, atEpoch, slot)) }
+                            withContext(Dispatchers.IO) { foodLogged(context, com.noop.core.CoreFoodNotes.log(kept.id, atEpoch, slot)) }
                             if (cart.isEmpty()) onBack() else listRevision++
                         }
                     }, onEdit = { building = kept }, onRemove = {
@@ -1510,7 +1511,7 @@ private fun ForgeFoodAddPage(day: LocalDate, slot: CoreFood.Slot? = null, onBack
                             // The whole sequence runs in the core (`FoodCartLog`, as iOS `ForgeFoodModel.log`); missing
                             // vitamins and minerals only when the wearer chose that.
                             val coachOn = com.noop.ui.NoopPrefs.coachEnabled(context)
-                            FoodHealthConnect.wrote(context, CoreFood.logCart(cart.toList(), atEpoch, meal, coach = coachOn,
+                            foodLogged(context, CoreFood.logCart(cart.toList(), atEpoch, meal, coach = coachOn,
                                 fillGaps = coachOn && prefs.estimateMissing))
                         }
                         onBack()
@@ -1735,12 +1736,52 @@ private data class OfferedPack(val country: String, val rows: Int, val file: Str
 
 private const val PACKS_BASE = "https://github.com/DX23876/noop_forge/releases/download/food-packs/"
 
+internal suspend fun foodLogged(context: android.content.Context, entries: List<CoreFood.Entry>) {
+    if (entries.isEmpty()) return
+    FastingStartWorker.refresh(context)
+    FoodHealthConnect.wrote(context, entries)
+}
+
+@Composable
+private fun FastingSettings() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var settings by remember { mutableStateOf<CoreFasting.Automation?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    LaunchedEffect(context) { settings = withContext(Dispatchers.IO) { CoreFasting.automation(context) } }
+    val current = settings ?: return
+    fun save(next: CoreFasting.Automation) {
+        if (saving || current == next) return
+        saving = true
+        scope.launch {
+            settings = withContext(Dispatchers.IO) {
+                CoreFasting.automation(context, next)?.also { FastingStartWorker.refresh(context) }
+            } ?: current
+            saving = false
+        }
+    }
+    ForgeTitledCard(stringResource(R.string.w23_fasting_timer), null) {
+        ForgeToggleRow(stringResource(R.string.fast_after_dinner), null, current.afterDinner, !saving) {
+            save(current.copy(afterDinner = it))
+        }
+        if (current.afterDinner) {
+            val delay = current.delayMinutes
+            GoalStepper(stringResource(R.string.fast_start_delay), stringResource(R.string.forge_plan_minutes, delay),
+                { save(current.copy(delayMinutes = delay - 5)) }, { save(current.copy(delayMinutes = delay + 5)) })
+        }
+        ForgeToggleRow(stringResource(R.string.fast_end_food), null, current.endWithFood, !saving) {
+            save(current.copy(endWithFood = it))
+        }
+    }
+}
+
 @Composable
 internal fun ForgeFoodDataPage(onBack: () -> Unit, onSetup: () -> Unit, showNotifications: Boolean = false) {
     val scroll = rememberScrollState()
     SettingsColumn(scroll) {
         PageTitle(stringResource(R.string.food_data_title), onBack)
         FoodGoalsCard()
+        FastingSettings()
         FoodProductDataCards()
         FoodExtrasCards(scroll, showNotifications)
         ForgeTitledCard(null, null) { ForgeLinkRow(stringResource(R.string.food_setup_again), null, onClick = onSetup) }

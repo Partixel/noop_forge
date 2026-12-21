@@ -9460,4 +9460,7 @@ NOOP не задаёт фиксированный порог, а берёт ег
     <string name="diet_end_back">Завершить и вернуть прежние цели</string>
     <string name="diet_keep_failed">Не удалось сохранить цель плана</string>
     <string name="diet_keep_failed_note">План продолжается. Попробуй ещё раз чуть позже.</string>
+    <string name="fast_after_dinner">Начинать голодание после записи ужина</string>
+    <string name="fast_start_delay">Задержка начала</string>
+    <string name="fast_end_food">Завершать голодание при записи еды</string>
 </resources>

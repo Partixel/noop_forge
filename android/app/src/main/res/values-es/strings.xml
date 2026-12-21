@@ -9388,4 +9388,7 @@ Trazar cada serie como cambio respecto a su propia primera medición los pone en
     <string name="diet_end_back">Terminar y usar mis objetivos anteriores</string>
     <string name="diet_keep_failed">No se pudo conservar el objetivo del plan</string>
     <string name="diet_keep_failed_note">Tu plan sigue en marcha. Vuelve a intentarlo en un momento.</string>
+    <string name="fast_after_dinner">Iniciar el ayuno al registrar la cena</string>
+    <string name="fast_start_delay">Retraso de inicio</string>
+    <string name="fast_end_food">Terminar el ayuno al registrar comida</string>
 </resources>

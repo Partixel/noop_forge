@@ -6,6 +6,7 @@ import WhoopStore
 /// Compose card, the Log sheet, the ongoing notification and the timeline read the same clock the iPhone reads.
 enum CoreFasting {
     struct StateWire: Encodable {
+        var due: Int?
         var running: FastingTimer.Status?
         /// A meal was logged during the running fast and its question waits.
         var asksToEnd: Bool
@@ -29,10 +30,21 @@ enum CoreFasting {
         }
         do {
             switch op {
+            case "fasting.automation":
+                if let delay = int("delayMinutes"), let start = args["afterDinner"] as? Bool,
+                   let end = args["endWithFood"] as? Bool {
+                    var settings = FastingTimer.Automation()
+                    settings.afterDinner = start
+                    settings.delayMinutes = delay
+                    settings.endWithFood = end
+                    try await FastingTimer.configure(settings, store: store)
+                }
+                return CoreRead.json(try await FastingTimer.automation(store: store))
             case "fasting.state":
+                let due = try await FastingTimer.refresh(store: store, now: now)
                 let running = try await store.runningFast()
                 let ended = await FastingTimer.ended(store: store, now: now, days: int("days") ?? 2)
-                return CoreRead.json(StateWire(running: running.map { FastingTimer.status($0, now: now) },
+                return CoreRead.json(StateWire(due: due, running: running.map { FastingTimer.status($0, now: now) },
                                                asksToEnd: await FastingTimer.pendingQuestion(store: store) != nil,
                                                lastTargetMinutes: await FastingTimer.lastTargetMinutes(store: store),
                                                choicesHours: FastingTimer.targetHours,

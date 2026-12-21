@@ -9356,4 +9356,7 @@ Tracciare ogni serie come variazione rispetto alla propria prima misurazione le 
     <string name="diet_end_back">Termina e usa i miei obiettivi precedenti</string>
     <string name="diet_keep_failed">Non è stato possibile tenere l\'obiettivo del piano</string>
     <string name="diet_keep_failed_note">Il tuo piano continua. Riprova tra poco.</string>
+    <string name="fast_after_dinner">Inizia il digiuno dopo aver registrato la cena</string>
+    <string name="fast_start_delay">Ritardo di avvio</string>
+    <string name="fast_end_food">Termina il digiuno quando registro del cibo</string>
 </resources>

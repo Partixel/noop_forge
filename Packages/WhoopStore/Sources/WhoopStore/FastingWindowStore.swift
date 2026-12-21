@@ -68,6 +68,43 @@ extension WhoopStore {
         }
     }
 
+    /// Read the controls and pending start from a single snapshot.
+    public func fastingSettings() throws -> [String: Double] {
+        try syncRead { db in
+            let rows = try Row.fetchAll(db, sql: "SELECT key, value FROM coreSetting WHERE key GLOB 'fasting.*'")
+            return Dictionary(uniqueKeysWithValues: rows.map { ($0["key"] as String, $0["value"] as Double) })
+        }
+    }
+
+    /// Save a delay change and its revised deadline together.
+    public func setFastingSettings(_ values: [String: Double]) throws {
+        try syncWrite { db in
+            for (key, value) in values where key.hasPrefix("fasting.") {
+                try db.execute(sql: "INSERT OR REPLACE INTO coreSetting (key, value) VALUES (?, ?)", arguments: [key, value])
+            }
+        }
+    }
+
+    /// Consume a scheduled start and insert the window together. A worker and a foreground
+    /// refresh may both have read the same deadline.
+    public func beginFast(_ window: FastingWindow, scheduled: Int? = nil) throws -> FastingWindow? {
+        try syncWrite { db in
+            if let scheduled {
+                let pending = try Double.fetchOne(db, sql: "SELECT value FROM coreSetting WHERE key = 'fasting.due'")
+                guard pending == Double(scheduled) else { return nil }
+            }
+            try db.execute(sql: "DELETE FROM coreSetting WHERE key = 'fasting.due'")
+            if let row = try Row.fetchOne(db, sql: "SELECT * FROM fastingWindow WHERE endTs IS NULL LIMIT 1") {
+                return Self.fastingWindow(row)
+            }
+            try db.execute(sql: """
+                INSERT INTO fastingWindow (id, startTs, targetMinutes, endAsked, createdTs)
+                VALUES (?, ?, ?, 0, ?)
+                """, arguments: [window.id, window.startTs, window.targetMinutes, window.createdTs])
+            return window
+        }
+    }
+
     /// Writes `window`, replacing the row with the same id.
     public func saveFastingWindow(_ window: FastingWindow) async throws {
         try syncWrite { db in

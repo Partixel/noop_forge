@@ -5,8 +5,7 @@ import WhoopStore
 /// phases and nothing said about what a fast does to the body; it counts the time and, when the wearer picked a
 /// length, the time left. One rule for both phones: the iPhone calls it directly, Android through `fasting.*`.
 ///
-/// Starting and stopping are the wearer's own actions, so nothing here speaks on its own. The one question it asks
-/// (whether a meal logged during a fast ends it) is the answer to that logging, asked once per fast.
+/// By default a meal prompts once per fast. Automatic starts and stops require explicit opt-in.
 public enum FastingTimer {
     /// The lengths offered, in hours. Plain choices: none is recommended over another.
     public static let targetHours: [Int] = [12, 14, 16, 18, 20, 24]
@@ -80,11 +79,9 @@ public enum FastingTimer {
     /// it is: there is one clock, never two.
     @discardableResult
     public static func start(store: WhoopStore, now: Int, targetMinutes: Int?) async throws -> FastingWindow {
-        if let running = try await store.runningFast() { return running }
         let fast = FastingWindow(startTs: now, targetMinutes: targetMinutes.flatMap { $0 > 0 ? $0 : nil },
                                  createdTs: now)
-        try await store.saveFastingWindow(fast)
-        return fast
+        return try await store.beginFast(fast) ?? fast
     }
 
     /// Changes the length of the running fast. Nil when no fast runs.
@@ -123,15 +120,93 @@ public enum FastingTimer {
 
     // MARK: - A meal during a fast
 
+    public struct Automation: Codable, Equatable, Sendable {
+        public var afterDinner = false
+        public var delayMinutes = 15
+        public var endWithFood = false
+
+        public init() {}
+
+        fileprivate init(_ values: [String: Double]) {
+            afterDinner = values["fasting.afterDinner"] == 1
+            endWithFood = values["fasting.endWithFood"] == 1
+            if let delay = values["fasting.delay"] { delayMinutes = Int(delay) }
+        }
+    }
+
+    public static func automation(store: WhoopStore) async throws -> Automation {
+        Automation(try await store.fastingSettings())
+    }
+
+    public static func configure(_ settings: Automation, store: WhoopStore) async throws {
+        let values = try await store.fastingSettings()
+        let delay = min(720, max(0, settings.delayMinutes)) / 5 * 5
+        var changes: [String: Double] = ["fasting.delay": Double(delay),
+                                         "fasting.afterDinner": settings.afterDinner ? 1 : 0,
+                                         "fasting.endWithFood": settings.endWithFood ? 1 : 0]
+        if let due = values["fasting.due"], due > 0 {
+            let revised = due + Double((delay - Automation(values).delayMinutes) * 60)
+            changes["fasting.due"] = settings.afterDinner ? revised : 0
+        }
+        try await store.setFastingSettings(changes)
+    }
+
+    /// A suspended app may refresh late. Count from the scheduled start, never from the refresh.
+    @discardableResult
+    public static func refresh(store: WhoopStore, now: Int) async throws -> Int? {
+        guard let stamp = try await store.coreSetting("fasting.due"), stamp > 0 else { return nil }
+        let due = Int(stamp)
+        guard due <= now else { return due }
+        let settings = try await automation(store: store)
+        let saved = due - settings.delayMinutes * 60
+        let day = FoodLog.day(of: Date(timeIntervalSince1970: TimeInterval(saved)))
+        let entries = try await store.foodLogEntries(from: day, to: day)
+        guard settings.afterDinner, FoodLog.meals(entries).contains(where: { $0.kind == .dinner }) else {
+            try await store.setCoreSetting("fasting.due", 0)
+            return nil
+        }
+        let target = await lastTargetMinutes(store: store)
+        let fast = FastingWindow(startTs: due, targetMinutes: target, createdTs: now)
+        _ = try await store.beginFast(fast, scheduled: due)
+        return nil
+    }
+
+    static func foodLogged(store: WhoopStore, entries: [FoodLogEntry], now: Int) async throws {
+        try await refresh(store: store, now: now)
+        let times = entries.map(\.loggedAt)
+        if let running = try await store.runningFast() {
+            guard let first = mealTime(times, during: running, now: now) else { return }
+            if try await store.coreSetting("fasting.endWithFood") == 1 {
+                try await stop(store: store, at: first)
+            } else {
+                await noteMeal(store: store, loggedAt: times, now: now)
+                return
+            }
+        }
+        let settings = try await automation(store: store)
+        guard settings.afterDinner else { return }
+        let day = FoodLog.day(of: Date(timeIntervalSince1970: TimeInterval(now)))
+        let ids = Set(entries.filter { $0.day == day && $0.loggedAt <= now + mealSlackSeconds }.map(\.id))
+        guard !ids.isEmpty else { return }
+        let meals = FoodLog.meals(try await store.foodLogEntries(from: day, to: day))
+        guard meals.contains(where: { $0.kind == .dinner && $0.entries.contains { ids.contains($0.id) } }) else { return }
+        let delay = settings.delayMinutes
+        try await store.setCoreSetting("fasting.due", Double(now + delay * 60))
+        if delay == 0 { try await refresh(store: store, now: now) }
+    }
+
+    private static func mealTime(_ times: [Int], during fast: FastingWindow, now: Int) -> Int? {
+        times.filter { $0 >= fast.startTs && $0 <= now + mealSlackSeconds }.min().map { min($0, now) }
+    }
+
     /// Called after meals were saved (`FoodLog.save`): the first one eaten during a running fast whose question was
     /// not asked yet is kept, so the next screen asks once whether it ended the fast. A meal from before the fast
     /// started, or a fast already asked about, changes nothing.
     public static func noteMeal(store: WhoopStore, loggedAt: [Int], now: Int) async {
         guard let running = try? await store.runningFast(), !running.endAsked, running.mealAt == nil else { return }
-        let during = loggedAt.filter { $0 >= running.startTs && $0 <= now + mealSlackSeconds }
-        guard let first = during.min() else { return }
+        guard let first = mealTime(loggedAt, during: running, now: now) else { return }
         var next = running
-        next.mealAt = min(first, now)
+        next.mealAt = first
         try? await store.saveFastingWindow(next)
     }
 

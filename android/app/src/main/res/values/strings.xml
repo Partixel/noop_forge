@@ -9370,4 +9370,7 @@ Plotting each series as change from its own first reading puts them on one scale
     <string name="diet_end_back">End and use my earlier goals</string>
     <string name="diet_keep_failed">The plan\'s goal could not be kept</string>
     <string name="diet_keep_failed_note">Your plan is still running. Try again in a moment.</string>
+    <string name="fast_after_dinner">Start a fast after logging dinner</string>
+    <string name="fast_start_delay">Start delay</string>
+    <string name="fast_end_food">End a fast when I log food</string>
 </resources>

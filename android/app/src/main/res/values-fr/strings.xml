@@ -9387,4 +9387,7 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="diet_end_back">Arrêter et reprendre mes objectifs d\'avant</string>
     <string name="diet_keep_failed">Impossible de garder l\'objectif du plan</string>
     <string name="diet_keep_failed_note">Ton plan continue. Réessaie dans un instant.</string>
+    <string name="fast_after_dinner">Commencer le jeûne après avoir enregistré le dîner</string>
+    <string name="fast_start_delay">Délai avant le début</string>
+    <string name="fast_end_food">Terminer le jeûne quand je note un aliment</string>
 </resources>

@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +99,8 @@ internal fun ForgeLogSheet(coachOn: Boolean, onDismiss: () -> Unit, coachPhotos:
     var lastId by remember { mutableStateOf(prefs.getString("forge.logSheet.lastItem", "") ?: "") }
     // Whether a fast runs, so the entry reads "Start fast" or "End fast".
     var fasting by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    val revision = com.noop.core.CoreShadow.dataRevision.collectAsState()
+    LaunchedEffect(revision.value) {
         fasting = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             com.noop.core.CoreFasting.state(context.applicationContext)?.running != null
         }

@@ -91,6 +91,11 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
         FastingNotification.follow(context, read?.running)
     }
     val s = state ?: return
+    LaunchedEffect(s.due) {
+        val due = s.due ?: return@LaunchedEffect
+        kotlinx.coroutines.delay((due * 1000 - System.currentTimeMillis()).coerceAtLeast(0))
+        withContext(Dispatchers.IO) { FastingStartWorker.refresh(context) }
+    }
     fun act(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() } }
 
     ForgeCard(Modifier.fillMaxWidth()) {

@@ -9380,4 +9380,7 @@ Traçar cada série como variação face à sua própria primeira medição colo
     <string name="diet_end_back">Terminar e usar os meus objetivos anteriores</string>
     <string name="diet_keep_failed">Não foi possível manter o objetivo do plano</string>
     <string name="diet_keep_failed_note">O teu plano continua. Tenta de novo daqui a pouco.</string>
+    <string name="fast_after_dinner">Iniciar o jejum após registar o jantar</string>
+    <string name="fast_start_delay">Atraso no início</string>
+    <string name="fast_end_food">Terminar o jejum ao registar alimentos</string>
 </resources>

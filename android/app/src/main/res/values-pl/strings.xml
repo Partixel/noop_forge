@@ -9459,4 +9459,7 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="diet_end_back">Zakończ i użyj moich wcześniejszych celów</string>
     <string name="diet_keep_failed">Nie udało się zachować celu planu</string>
     <string name="diet_keep_failed_note">Twój plan nadal trwa. Spróbuj ponownie za chwilę.</string>
+    <string name="fast_after_dinner">Rozpocznij post po zapisaniu kolacji</string>
+    <string name="fast_start_delay">Opóźnienie rozpoczęcia</string>
+    <string name="fast_end_food">Zakończ post po zapisaniu jedzenia</string>
 </resources>

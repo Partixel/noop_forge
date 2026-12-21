@@ -270,13 +270,20 @@ extension WhoopStore {
     /// meal: an empty name, a non-positive or absurd amount, or a non-finite or negative nutrient.
     @discardableResult
     public func saveFoodLogEntries(_ entries: [FoodLogEntry]) async throws -> Bool {
-        guard !entries.isEmpty, entries.allSatisfy(Self.isValid) else { return false }
-        try syncWrite { db in
+        try await saveFoodLogChanges(entries) != nil
+    }
+
+    /// Returns just the insertions so a corrected portion does not count as another meal.
+    public func saveFoodLogChanges(_ entries: [FoodLogEntry]) async throws -> [FoodLogEntry]? {
+        guard !entries.isEmpty, entries.allSatisfy(Self.isValid) else { return nil }
+        return try syncWrite { db in
             var days = Set(entries.map(\.day))
             let ids = entries.map(\.id)
             let placeholders = Array(repeating: "?", count: ids.count).joined(separator: ",")
-            days.formUnion(try String.fetchAll(db, sql: "SELECT day FROM foodLogEntry WHERE id IN (\(placeholders))",
-                                               arguments: StatementArguments(ids)))
+            let previous = try Row.fetchAll(db, sql: "SELECT id, day FROM foodLogEntry WHERE id IN (\(placeholders))",
+                                            arguments: StatementArguments(ids))
+            days.formUnion(previous.map { $0["day"] as String })
+            let existing = Set(previous.map { $0["id"] as String })
             for entry in entries {
                 try db.execute(sql: """
                     INSERT OR REPLACE INTO foodLogEntry
@@ -291,8 +298,8 @@ extension WhoopStore {
                         entry.portionId])
             }
             for day in days { try Self.rebankFoodLogDay(day, in: db) }
+            return entries.filter { !existing.contains($0.id) }
         }
-        return true
     }
 
     /// Removes entries and re-banks their days. Returns the removed entries, so the caller can delete the

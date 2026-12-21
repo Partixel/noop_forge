@@ -9310,4 +9310,7 @@ Jede Reihe als Veränderung gegenüber ihrer eigenen ersten Messung zu zeichnen 
     <string name="diet_end_back">Beenden und meine früheren Ziele nutzen</string>
     <string name="diet_keep_failed">Das Ziel des Plans konnte nicht übernommen werden</string>
     <string name="diet_keep_failed_note">Dein Plan läuft weiter. Versuch es gleich noch einmal.</string>
+    <string name="fast_after_dinner">Fasten nach dem Eintragen des Abendessens starten</string>
+    <string name="fast_start_delay">Startverzögerung</string>
+    <string name="fast_end_food">Fasten beim Eintragen von Essen beenden</string>
 </resources>

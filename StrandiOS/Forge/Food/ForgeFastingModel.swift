@@ -26,6 +26,8 @@ final class ForgeFastingModel: ObservableObject {
     /// Moves on every change the wearer made, so Today reads its timeline again.
     @Published private(set) var revision = 0
 
+    private var scheduledStart: Task<Void, Never>?
+
     private init() {}
 
     var visibleEnded: [FastingTimer.Line] { ended.filter { !hidden.contains($0.id) } }
@@ -37,6 +39,15 @@ final class ForgeFastingModel: ObservableObject {
 
     private func read(_ store: WhoopStore) async {
         let now = Date()
+        scheduledStart?.cancel()
+        if let due = try? await FastingTimer.refresh(store: store, now: Int(now.timeIntervalSince1970)) {
+            scheduledStart = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, Double(due) - Date().timeIntervalSince1970)))
+                guard !Task.isCancelled else { return }
+                self?.scheduledStart = nil
+                await self?.changed(store)
+            }
+        }
         running = try? await store.runningFast()
         ended = await FastingTimer.ended(store: store, now: Int(now.timeIntervalSince1970), days: 2)
             .compactMap(FastingTimer.line)
