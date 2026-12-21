@@ -6,25 +6,26 @@ import WhoopStore
 
 /// The fasting timer on the Nutrition page (Forge wave 2): a plain clock beside the meals. Idle it offers a length
 /// and Start; running it shows how long the fast has lasted, the time left when a length was chosen, and End. The
-/// fasts that ended today and yesterday stand under it, each deletable through the page's undo bar. No streaks, no
+/// fasts that ended on the selected day stand under it, each deletable through the page's undo bar. No streaks, no
 /// badges, no phases: it says how long, nothing about what a fast does.
 struct FoodFastingCard: View {
     @ObservedObject var fasting: ForgeFastingModel
     let undo: ForgeUndoQueue
+    let today: Bool
+    let lines: [FastingTimer.Line]
+    @State private var editing: FastingTimer.Line?
     @EnvironmentObject private var repo: Repository
     /// An override for one manual fast, including an explicit choice of no target.
     @State private var nextTarget: Int??
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let running = fasting.running {
+            if today, let running = fasting.running {
                 runningView(running)
-            } else if !fasting.loaded {
+            } else if today && !fasting.loaded {
                 ForgeLinesLoading()
-            } else {
-                // Idle with no fast ended today or yesterday: the timer's picture above Start, as on Android
-                // (`ForgeFasting.kt`). Decorative only.
-                if fasting.visibleEnded.isEmpty {
+            } else if today {
+                if lines.isEmpty {
                     // A strip, not the page's largest picture: the timer is idle (unslop round, 2026-12-19).
                     GoalHeroImage(name: "fastingHero")
                         .frame(height: 96)
@@ -52,13 +53,13 @@ struct FoodFastingCard: View {
                     }
                 }
             }
-            ForEach(fasting.visibleEnded) { line in
-                Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
+            ForEach(lines) { line in
+                if today || line.id != lines.first?.id { Rectangle().fill(ForgeColor.separator).frame(height: 0.5) }
                 endedRow(line)
             }
         }
         .forgeCard(padding: 16)
-        .task { await fasting.load(repo: repo) }
+        .sheet(item: $editing) { FastEditor(line: $0) }
         .onChange(of: fasting.running?.id) { _, _ in nextTarget = nil }
         .onChange(of: fasting.defaultTargetMinutes) { _, _ in nextTarget = nil }
     }
@@ -130,6 +131,12 @@ struct FoodFastingCard: View {
                     .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
             }
             Spacer(minLength: 8)
+            Button { editing = line } label: {
+                Image(systemName: "pencil").foregroundStyle(ForgeColor.secondary)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Edit"))
             Button(role: .destructive) {
                 fasting.delete(line, undo: undo, repo: repo)
             } label: {
@@ -166,6 +173,47 @@ struct FoodFastingCard: View {
             }
             .font(ForgeFont.caption)
             .foregroundStyle(ForgeColor.nutritionInk)
+        }
+    }
+}
+
+private struct FastEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var repo: Repository
+    let line: FastingTimer.Line
+    @State private var start: Date
+    @State private var end: Date
+    @State private var saving = false
+    @State private var failed = false
+
+    init(line: FastingTimer.Line) {
+        self.line = line
+        _start = State(initialValue: Date(timeIntervalSince1970: TimeInterval(line.startTs)))
+        _end = State(initialValue: Date(timeIntervalSince1970: TimeInterval(line.endTs)))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("Start", selection: $start, in: ...Date.now)
+                DatePicker("End", selection: $end, in: ...Date.now)
+                if failed { Text("Check the times. Fasts must last at least one minute, end by now and never overlap.") }
+            }
+            .navigationTitle("Fasting")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        saving = true
+                        Task {
+                            let saved = await ForgeFastingModel.shared.edit(line, start: start, end: end, repo: repo)
+                            saving = false
+                            if saved { dismiss() } else { failed = true }
+                        }
+                    }
+                }
+            }
+            .disabled(saving)
         }
     }
 }

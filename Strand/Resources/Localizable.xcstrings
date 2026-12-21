@@ -887142,6 +887142,70 @@
         }
       }
     },
+    "Check the times. Fasts must last at least one minute, end by now and never overlap." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the times. Fasts must last at least one minute, end by now and never overlap."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe die Zeiten. Fastenperioden müssen mindestens eine Minute dauern, spätestens jetzt enden und dürfen sich nicht überschneiden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa las horas. Los ayunos deben durar al menos un minuto, haber terminado y no solaparse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez les horaires. Les jeûnes doivent durer au moins une minute, être terminés et ne pas se chevaucher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla gli orari. I digiuni devono durare almeno un minuto, essere già terminati e non sovrapporsi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdź godziny. Posty muszą trwać co najmniej minutę, być już zakończone i nie mogą się nakładać."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique as horas. Os jejuns devem durar pelo menos um minuto, já ter terminado e não se sobrepor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте время. Периоды голодания должны длиться не менее минуты, уже завершиться и не пересекаться."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查时间。禁食须至少持续一分钟，结束时间不得晚于现在，且各次禁食不能重叠。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請檢查時間。斷食須至少持續一分鐘，結束時間不得晚於現在，且各次斷食不能重疊。"
+          }
+        }
+      }
+    },
     "Fasting timer" : {
       "localizations" : {
         "en" : {

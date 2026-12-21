@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Timer
@@ -66,41 +67,45 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/**
- * Fork (DX23876), Forge wave 2: the fasting timer on the Nutrition page, as iOS's `FoodFastingCard`. A plain clock
- * beside the meals: idle it offers a length and Start; running it shows how long the fast has lasted, the time left
- * when a length was chosen, and End. The fasts that ended today and yesterday stand under it, each deletable through
- * the page's undo bar. No streaks, no badges, no phases. Every rule is the core's (`CoreFasting` over `FastingTimer`).
- * A meal logged during a fast (the core notes it in `FoodLog.save`) brings its one question here.
- */
 @Composable
-internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
+internal fun rememberFastingDay(day: String, pageRevision: Int): CoreFasting.State? {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val coreRevision by CoreShadow.dataRevision.collectAsState()
-    var state by remember { mutableStateOf<CoreFasting.State?>(null) }
-    var hidden by remember { mutableStateOf(emptySet<String>()) }
+    var state by remember(day) { mutableStateOf<CoreFasting.State?>(null) }
     var asking by remember { mutableStateOf(false) }
     // The page's own revision moves after a meal is logged, which is when the core may have a question waiting.
-    LaunchedEffect(coreRevision, pageRevision) {
-        val read = withContext(Dispatchers.IO) { CoreFasting.state(context) }
+    LaunchedEffect(day, coreRevision, pageRevision) {
+        val read = withContext(Dispatchers.IO) { CoreFasting.state(context, day = day) }
         state = read
         asking = read?.asksToEnd == true
         FastingNotification.follow(context, read?.running)
     }
-    val s = state ?: return
+    val s = state ?: return null
     LaunchedEffect(s.due) {
         val due = s.due ?: return@LaunchedEffect
         kotlinx.coroutines.delay((due * 1000 - System.currentTimeMillis()).coerceAtLeast(0))
         withContext(Dispatchers.IO) { FastingStartWorker.refresh(context) }
     }
+    if (asking) FastingQuestion(onAnswer = { end ->
+        asking = false
+        scope.launch { withContext(Dispatchers.IO) { CoreFasting.answer(context, end) } }
+    })
+    return s
+}
+
+@Composable
+internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var hidden by remember { mutableStateOf(emptySet<String>()) }
+    var editing by remember { mutableStateOf<CoreFasting.Line?>(null) }
     fun act(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() } }
 
     ForgeCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space3)) {
             val running = s.running
-            if (running == null) {
-                // Idle with no fast ended today or yesterday: the timer's picture above Start. Decorative only.
+            if (today && running == null) {
                 // A strip, not the page's largest picture: the timer is idle (unslop round, 2026-12-19, as iOS).
                 if (s.ended.none { it.id !in hidden }) ForgePagePhoto(R.drawable.fasting_hero, height = 96.dp)
                 var picked by remember(s.defaultTargetMinutes) { mutableStateOf<Int?>(s.defaultTargetMinutes) }
@@ -118,13 +123,13 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
                     }
                 }
                 (s.due ?: s.reminder)?.let { NextFastCountdown(it, automatic = s.due != null) }
-            } else {
+            } else if (today && running != null) {
                 FastingRunning(running, s.choicesHours, onEnd = { act { CoreFasting.stop(context) } },
                                onLength = { minutes -> act { CoreFasting.setTarget(context, minutes) } })
             }
-            s.ended.filter { it.id !in hidden }.forEach { line ->
-                HorizontalDivider(color = Forge.colors.divider, thickness = 0.5.dp)
-                FastingEndedRow(line) {
+            s.ended.filter { it.id !in hidden }.forEachIndexed { index, line ->
+                if (today || index > 0) HorizontalDivider(color = Forge.colors.divider, thickness = 0.5.dp)
+                FastingEndedRow(line, onEdit = { editing = line }) {
                     hidden = hidden + line.id
                     undo.offer(context.getString(R.string.w23_deleted_fast, line.durationText),
                                failure = context.getString(R.string.w23_not_deleted_fast),
@@ -138,10 +143,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
             }
         }
     }
-    if (asking) FastingQuestion(onAnswer = { end ->
-        asking = false
-        act { CoreFasting.answer(context, end) }
-    })
+    editing?.let { line -> FastEditor(line) { editing = null } }
 }
 
 @Composable
@@ -195,16 +197,70 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
 
 /** An ended fast: "Fasted 16 h 10", from when to when, and a bin that hands it to the undo bar. */
 @Composable
-private fun FastingEndedRow(line: CoreFasting.Line, onDelete: () -> Unit) {
+private fun FastingEndedRow(line: CoreFasting.Line, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.w23_fasted, line.durationText), style = Forge.type.body, color = Forge.colors.text)
             Text(stringResource(R.string.w23_time_range, clockText(line.startTs), clockText(line.endTs)), style = Forge.type.footnote,
                  color = Forge.colors.textSecondary)
         }
+        IconButton(onClick = onEdit) {
+            Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit), tint = Forge.colors.textSecondary)
+        }
         IconButton(onClick = onDelete) {
             Icon(Icons.Rounded.Delete, stringResource(R.string.w23_delete), tint = Forge.colors.textSecondary)
         }
+    }
+}
+
+@Composable
+private fun FastEditor(line: CoreFasting.Line, dismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var start by remember { mutableLongStateOf(line.startTs) }
+    var end by remember { mutableLongStateOf(line.endTs) }
+    var failed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!saving) dismiss() },
+        title = { Text(stringResource(R.string.w23_fasting)) },
+        text = {
+            Column {
+                FastDateTime(stringResource(R.string.w23_start), start) { start = it; failed = false }
+                FastDateTime(stringResource(R.string.forge_as_end), end) { end = it; failed = false }
+                if (failed) Text(stringResource(R.string.fast_edit_error))
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !saving, onClick = {
+                saving = true
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) { CoreFasting.edit(context, line.id, start, end) }
+                    saving = false
+                    if (saved) dismiss() else failed = true
+                }
+            }) { Text(stringResource(R.string.food_save)) }
+        },
+        dismissButton = { TextButton(enabled = !saving, onClick = dismiss) { Text(stringResource(R.string.food_cancel)) } },
+    )
+}
+
+@Composable
+private fun FastDateTime(label: String, seconds: Long, change: (Long) -> Unit) {
+    val context = LocalContext.current
+    val date = Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault())
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        TextButton(onClick = {
+            android.app.DatePickerDialog(context, { _, year, month, day ->
+                change(date.with(java.time.LocalDate.of(year, month + 1, day)).toEpochSecond())
+            }, date.year, date.monthValue - 1, date.dayOfMonth).show()
+        }) { Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT))) }
+        TextButton(onClick = {
+            android.app.TimePickerDialog(context, { _, hour, minute ->
+                change(date.with(java.time.LocalTime.of(hour, minute)).toEpochSecond())
+            }, date.hour, date.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
+        }) { Text(clockText(seconds)) }
     }
 }
 

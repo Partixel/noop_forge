@@ -45,12 +45,17 @@ enum CoreFasting {
                 let due = try await FastingTimer.refresh(store: store, now: now)
                 let running = try await store.runningFast()
                 let next = try await FastingTimer.nextFast(store: store)
-                let ended = await FastingTimer.ended(store: store, now: now, days: int("days") ?? 2)
+                let ended: [FastingTimer.Line]
+                if let day = args["day"] as? String {
+                    ended = try await FastingTimer.history(store: store, day: day)
+                } else {
+                    ended = await FastingTimer.ended(store: store, now: now, days: int("days") ?? 2).compactMap(FastingTimer.line)
+                }
                 return CoreRead.json(StateWire(due: due, running: running.map { FastingTimer.status($0, now: now) },
                                                asksToEnd: await FastingTimer.pendingQuestion(store: store) != nil,
                                                defaultTargetMinutes: next.targetMinutes, reminder: next.reminder,
                                                choicesHours: FastingTimer.targetHours(defaultMinutes: next.targetMinutes),
-                                               ended: ended.compactMap(FastingTimer.line)))
+                                               ended: ended))
             case "fasting.start":
                 let fast = try await FastingTimer.start(store: store, now: now, targetMinutes: int("targetMinutes"))
                 return CoreRead.json(FastingTimer.status(fast, now: now))
@@ -61,6 +66,10 @@ enum CoreFasting {
                 return outcome(try await FastingTimer.stop(store: store, at: int("at") ?? now))
             case "fasting.answer":
                 return outcome(try await FastingTimer.answer(store: store, endFast: (args["end"] as? NSNumber)?.boolValue ?? false, now: now))
+            case "fasting.edit":
+                guard let id = args["id"] as? String, let start = int("start"), let end = int("end")
+                else { return #"{"error":"args"}"# }
+                return CoreRead.json(["ok": try await FastingTimer.edit(store: store, id: id, start: start, end: end, now: now)])
             case "fasting.delete":
                 guard let id = args["id"] as? String else { return #"{"error":"args"}"# }
                 return CoreRead.json(["ok": await FastingTimer.delete(store: store, id: id)])

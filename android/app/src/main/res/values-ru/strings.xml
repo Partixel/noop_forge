@@ -9467,4 +9467,5 @@ NOOP не задаёт фиксированный порог, а берёт ег
     <string name="fast_next">Следующее голодание</string>
     <string name="fast_overdue">Просрочено</string>
     <string name="fast_auto_start">Автоматическое начало голодания</string>
+    <string name="fast_edit_error">Проверьте время. Периоды голодания должны длиться не менее минуты, уже завершиться и не пересекаться.</string>
 </resources>

@@ -116,6 +116,19 @@ extension WhoopStore {
         }
     }
 
+    /// Update only a completed fast. Check for overlap in the same transaction as the edit.
+    public func editEndedFast(id: String, start: Int, end: Int) throws -> Bool {
+        try syncWrite { db in
+            try db.execute(sql: """
+                UPDATE fastingWindow SET startTs = ?, endTs = ?
+                WHERE id = ? AND endTs IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM fastingWindow WHERE id != ? AND startTs < ? AND (endTs IS NULL OR endTs > ?)
+                )
+                """, arguments: [start, end, id, id, end, start])
+            return db.changesCount == 1
+        }
+    }
+
     /// Removes the fast with `id`. True when a row went.
     @discardableResult
     public func deleteFastingWindow(id: String) async throws -> Bool {

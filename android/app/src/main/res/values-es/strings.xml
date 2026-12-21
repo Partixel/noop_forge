@@ -9395,4 +9395,5 @@ Trazar cada serie como cambio respecto a su propia primera medición los pone en
     <string name="fast_next">Próximo ayuno</string>
     <string name="fast_overdue">Atrasado</string>
     <string name="fast_auto_start">Inicio automático del ayuno</string>
+    <string name="fast_edit_error">Revisa las horas. Los ayunos deben durar al menos un minuto, haber terminado y no solaparse.</string>
 </resources>

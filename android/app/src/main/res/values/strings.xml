@@ -9377,4 +9377,5 @@ Plotting each series as change from its own first reading puts them on one scale
     <string name="fast_next">Next fast</string>
     <string name="fast_overdue">Overdue</string>
     <string name="fast_auto_start">Fast auto-start</string>
+    <string name="fast_edit_error">Check the times. Fasts must last at least one minute, end by now and never overlap.</string>
 </resources>

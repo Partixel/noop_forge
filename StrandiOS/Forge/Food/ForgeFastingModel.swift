@@ -15,8 +15,6 @@ final class ForgeFastingModel: ObservableObject {
     @Published private(set) var running: FastingWindow?
     /// The store has been asked once in this run: before that no fast on screen means "not read yet", not "none".
     @Published private(set) var loaded = false
-    /// Fasts that ended today and yesterday, newest first.
-    @Published private(set) var ended: [FastingTimer.Line] = []
     @Published private(set) var defaultTargetMinutes = FastingTimer.Automation().targetMinutes
     @Published private(set) var reminder: Int?
     @Published private(set) var autoStart: Int?
@@ -30,8 +28,6 @@ final class ForgeFastingModel: ObservableObject {
     private var scheduledStart: Task<Void, Never>?
 
     private init() {}
-
-    var visibleEnded: [FastingTimer.Line] { ended.filter { !hidden.contains($0.id) } }
 
     func load(repo: Repository) async {
         guard let store = await repo.storeHandle() else { return }
@@ -51,8 +47,6 @@ final class ForgeFastingModel: ObservableObject {
             }
         }
         running = try? await store.runningFast()
-        ended = await FastingTimer.ended(store: store, now: Int(now.timeIntervalSince1970), days: 2)
-            .compactMap(FastingTimer.line)
         if let next = try? await FastingTimer.nextFast(store: store) {
             defaultTargetMinutes = next.targetMinutes
             reminder = next.reminder
@@ -96,6 +90,15 @@ final class ForgeFastingModel: ObservableObject {
         guard let store = await repo.storeHandle() else { return }
         _ = try? await FastingTimer.answer(store: store, endFast: endFast, now: Int(Date().timeIntervalSince1970))
         await changed(store)
+    }
+
+    func edit(_ line: FastingTimer.Line, start: Date, end: Date, repo: Repository) async -> Bool {
+        guard let store = await repo.storeHandle(),
+              (try? await FastingTimer.edit(store: store, id: line.id, start: Int(start.timeIntervalSince1970),
+                                            end: Int(end.timeIntervalSince1970), now: Int(Date().timeIntervalSince1970))) == true
+        else { return false }
+        await changed(store)
+        return true
     }
 
     /// Hides an ended fast at once and deletes it when the undo bar goes (decision 7).

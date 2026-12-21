@@ -23,6 +23,9 @@ struct ForgeFoodView: View {
     /// The tab's page keeps one model for the app's life (`ForgeFoodModel.tabModel`), so built again it draws the
     /// day it already read at once; a page pushed from elsewhere reads its own.
     @State private var model: ForgeFoodModel
+    @ObservedObject private var fasting = ForgeFastingModel.shared
+    @State private var fastDay = ""
+    @State private var fasts: [FastingTimer.Line] = []
 
     init(onAsk: @escaping (String) -> Void = { _ in }, opensAdd: Bool = false, onProfile: (() -> Void)? = nil) {
         self.onAsk = onAsk
@@ -157,6 +160,14 @@ struct ForgeFoodView: View {
         // A meal logged while a fast runs asks once whether it ended the fast; read again after a save or a sheet.
         .forgeFastingQuestion(trigger: "\(model.savedRevision)|\(showAdd)|\(addSlot == nil)|\(favouritePick == nil)|\(inboxBlock == nil)")
         .sensoryFeedback(.selection, trigger: model.day)
+        .task(id: "\(model.day)|\(fasting.revision)|\(model.savedRevision)") {
+            let day = model.day
+            guard let store = await repo.storeHandle() else { return }
+            let lines = try? await FastingTimer.history(store: store, day: day)
+            guard !Task.isCancelled else { return }
+            fastDay = day
+            fasts = lines ?? []
+        }
         .task {
             followToday()
             await model.load(repo: repo, profile: Repository.analyticsProfile(profile))
@@ -211,6 +222,11 @@ struct ForgeFoodView: View {
 
     /// How the day stands, then everything that is entered or changed.
     @ViewBuilder private var daySection: some View {
+        let active = model.isToday && fasting.running != nil
+        let lines = fastDay == model.day ? fasts.filter { !fasting.hidden.contains($0.id) } : []
+        if active {
+            FoodFastingCard(fasting: fasting, undo: model.undo, today: true, lines: lines)
+        }
         hero
         if model.dayNote != nil { FoodNoteLine(day: model.dayNote, open: openScore) }
         // Without a plan its invitation stands in History alone.
@@ -238,11 +254,10 @@ struct ForgeFoodView: View {
                 .padding(.top, 16)
             FoodIdeasCard(ideas: ideas) { await model.log($0, repo: repo) }
         }
-        // The fasting timer beside the meals (Forge wave 2): a plain clock, started and ended here or from Log.
-        if model.isToday {
+        if !active && (model.isToday || !lines.isEmpty) {
             FoodSectionHeader(title: String(localized: "Fasting"))
                 .padding(.top, 16)
-            FoodFastingCard(fasting: ForgeFastingModel.shared, undo: model.undo)
+            FoodFastingCard(fasting: fasting, undo: model.undo, today: model.isToday, lines: lines)
         }
         FoodSectionHeader(title: String(localized: "Meals"))
             .padding(.top, 16)

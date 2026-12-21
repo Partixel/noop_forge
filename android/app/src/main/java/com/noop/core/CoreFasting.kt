@@ -42,9 +42,9 @@ object CoreFasting {
     }
 
     /** The running fast, the pending meal question, the configured length and the fasts that ended in the last [days]. */
-    fun state(context: Context, days: Int = 2): State? {
+    fun state(context: Context, days: Int = 2, day: String? = null): State? {
         CoreRead.open(context)
-        val o = obj("fasting.state", JSONObject().put("days", days)) ?: return null
+        val o = obj("fasting.state", JSONObject().put("days", days).put("day", day)) ?: return null
         return State(
             due = o.long("due"),
             running = o.optJSONObject("running")?.let(::running),
@@ -81,6 +81,12 @@ object CoreFasting {
         CoreRead.open(context)
         return (obj("fasting.answer", JSONObject().put("end", endFast))?.optString("outcome") ?: "none")
             .also { CoreShadow.noteDataChanged() }
+    }
+
+    fun edit(context: Context, id: String, start: Long, end: Long): Boolean {
+        CoreRead.open(context)
+        val args = JSONObject().put("id", id).put("start", start).put("end", end)
+        return (obj("fasting.edit", args)?.optBoolean("ok") == true).also { if (it) CoreShadow.noteDataChanged() }
     }
 
     /** Removes an ended fast; the undo bar calls this once it has gone. True when it was removed. */

@@ -626,6 +626,8 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         0.7f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f), 0.92f to androidx.compose.ui.graphics.Color.Transparent),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 })
+        val fasting = if (history) null else rememberFastingDay(day.toString(), revision)
+        val runningToday = day == knownToday && fasting?.running != null
         // Lazy (2026-12-19), as the iPhone's page: a scrolling Column composed every card at once, below the fold
         // included. The top item carries the header and the plate, taller than the picture, so the picture follows
         // the scroll exactly while it can be seen.
@@ -664,6 +666,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                             }
                         }
                     } else {
+                        if (runningToday) FoodFastingCard(undo, requireNotNull(fasting), today = true)
                         FoodHero(day, summary?.totals ?: emptyMap(), goals, burnedByDay[day.toString()], onDay = { day = it })
                     }
                 }
@@ -737,7 +740,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                                 loggingIdea = true
                                 val at = Instant.now().epochSecond
                                 withContext(Dispatchers.IO) {
-                                    FoodHealthConnect.wrote(context, if (idea.kind == "pot")
+                                    foodLogged(context, if (idea.kind == "pot")
                                         com.noop.core.CoreFoodBlock.logPortion(idea.sourceId, idea.servings, at, null)
                                     else com.noop.core.CoreFoodNotes.log(idea.sourceId, at))
                                 }
@@ -748,12 +751,11 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         }
                     }
                 }
-                if (day == logicalDayNow()) item(key = "day.fasting") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.gap)) {
-                        // The fasting timer beside the meals (Forge wave 2, as iOS): a plain clock, started and ended here or from Log.
-                        if (day == logicalDayNow()) {
+                if (!runningToday && fasting != null && (day == knownToday || fasting.ended.isNotEmpty())) {
+                    item(key = "day.fasting") {
+                        Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.gap)) {
                             FoodSectionHeader(stringResource(R.string.w23_fasting))
-                            FoodFastingCard(undo, revision)
+                            FoodFastingCard(undo, fasting, today = day == knownToday)
                         }
                     }
                 }

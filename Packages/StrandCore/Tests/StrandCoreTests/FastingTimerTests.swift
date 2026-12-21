@@ -262,6 +262,34 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(question?.mealAt, snack.loggedAt)
     }
 
+    func testHistoryGroupsByEndAndEditingMovesTheSameRecordAcrossRollover() async throws {
+        let store = try await WhoopStore.inMemory()
+        let date = try XCTUnwrap(StoreReader.localDay(fromKey: "2026-01-15"))
+        let boundary = Int(date.timeIntervalSince1970) + LogicalDay.rolloverHour * 3600
+        let fast = try await FastingTimer.start(store: store, now: boundary - 3600, targetMinutes: 960)
+        try await FastingTimer.stop(store: store, at: boundary - 1)
+        let previous = try await FastingTimer.history(store: store, day: "2026-01-14")
+        XCTAssertEqual(previous.map(\.id), [fast.id])
+        let edited = try await FastingTimer.edit(store: store, id: fast.id, start: boundary - 7200,
+                                                end: boundary, now: boundary + 600)
+        XCTAssertTrue(edited)
+        let old = try await FastingTimer.history(store: store, day: "2026-01-14")
+        XCTAssertTrue(old.isEmpty)
+        let current = try await FastingTimer.history(store: store, day: "2026-01-15")
+        XCTAssertEqual(current.map(\.id), [fast.id])
+        XCTAssertEqual(current.first?.seconds, 7200)
+        let second = try await FastingTimer.start(store: store, now: boundary + 60, targetMinutes: nil)
+        try await FastingTimer.stop(store: store, at: boundary + 300)
+        let both = try await FastingTimer.history(store: store, day: "2026-01-15")
+        XCTAssertEqual(both.map(\.id), [second.id, fast.id])
+        let overlap = try await FastingTimer.edit(store: store, id: fast.id, start: boundary - 7200,
+                                                 end: boundary + 120, now: boundary + 600)
+        XCTAssertEqual(overlap, false)
+        _ = await FastingTimer.delete(store: store, id: second.id)
+        let remaining = try await FastingTimer.history(store: store, day: "2026-01-15")
+        XCTAssertEqual(remaining, current)
+    }
+
     func testAFastIsNotAVoiceTheDialSilences() {
         XCTAssertTrue(NotificationExemption.allCases.contains(.fastingTimer))
         XCTAssertFalse(UndoDelete.needsConfirmation(.fast, count: 1))
