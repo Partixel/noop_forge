@@ -17,8 +17,8 @@ final class ForgeFastingModel: ObservableObject {
     @Published private(set) var loaded = false
     /// Fasts that ended today and yesterday, newest first.
     @Published private(set) var ended: [FastingTimer.Line] = []
-    /// The length the next fast offers: the one chosen last.
-    @Published private(set) var lastTargetMinutes: Int?
+    @Published private(set) var defaultTargetMinutes = FastingTimer.Automation().targetMinutes
+    @Published private(set) var reminder: Int?
     /// A meal was logged during the running fast and its one question waits.
     @Published var asksToEnd = false
     /// Ended fasts whose delete waits on the undo bar.
@@ -51,7 +51,10 @@ final class ForgeFastingModel: ObservableObject {
         running = try? await store.runningFast()
         ended = await FastingTimer.ended(store: store, now: Int(now.timeIntervalSince1970), days: 2)
             .compactMap(FastingTimer.line)
-        lastTargetMinutes = await FastingTimer.lastTargetMinutes(store: store)
+        if let next = try? await FastingTimer.nextFast(store: store) {
+            defaultTargetMinutes = next.targetMinutes
+            reminder = next.reminder
+        }
         asksToEnd = await FastingTimer.pendingQuestion(store: store) != nil
         if !loaded { loaded = true }
         FastingLiveActivityController.shared.follow(running, now: now)
@@ -69,9 +72,9 @@ final class ForgeFastingModel: ObservableObject {
         await changed(store)
     }
 
-    /// The Log sheet's one tap: starts a fast with the last length, or ends the one that runs.
+    /// The Log sheet's one tap: starts a fast with the configured length, or ends the one that runs.
     func toggle(repo: Repository) async {
-        if running == nil { await start(targetMinutes: lastTargetMinutes, repo: repo) } else { await stop(repo: repo) }
+        if running == nil { await start(targetMinutes: defaultTargetMinutes, repo: repo) } else { await stop(repo: repo) }
     }
 
     func stop(repo: Repository) async {

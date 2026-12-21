@@ -8,7 +8,11 @@ import WhoopStore
 /// By default a meal prompts once per fast. Automatic starts and stops require explicit opt-in.
 public enum FastingTimer {
     /// The lengths offered, in hours. Plain choices: none is recommended over another.
-    public static let targetHours: [Int] = [12, 14, 16, 18, 20, 24]
+    public static func targetHours(defaultMinutes: Int) -> [Int] {
+        let choices = [12, 14, 16, 18, 20, 24]
+        let hours = defaultMinutes / 60
+        return choices.contains(hours) ? choices : (choices + [hours]).sorted()
+    }
 
     /// A fast stopped within this many seconds of its start was a slip of the finger and is not kept.
     public static let minimumSeconds = 60
@@ -70,9 +74,12 @@ public enum FastingTimer {
 
     // MARK: - Starting and stopping
 
-    /// The length the next fast offers: the one chosen for the fast before, or none.
-    public static func lastTargetMinutes(store: WhoopStore) async -> Int? {
-        (try? await store.latestFast())?.targetMinutes
+    /// The eating interval follows the configured daily target, independent of one-off overrides.
+    /// Only dinner automation starts a fast. This timestamp is a reminder.
+    public static func nextFast(store: WhoopStore) async throws -> (targetMinutes: Int, reminder: Int?) {
+        let settings = try await automation(store: store)
+        let lastEnd = try await store.latestFast()?.endTs
+        return (settings.targetMinutes, lastEnd.map { $0 + (24 - settings.targetHours) * 3600 })
     }
 
     /// Starts a fast at `now` aiming for `targetMinutes` (nil: no length). A fast that already runs is returned as
@@ -121,6 +128,8 @@ public enum FastingTimer {
     // MARK: - A meal during a fast
 
     public struct Automation: Codable, Equatable, Sendable {
+        public var targetHours = 16
+        public var targetMinutes: Int { targetHours * 60 }
         public var afterDinner = false
         public var delayMinutes = 15
         public var endWithFood = false
@@ -128,6 +137,7 @@ public enum FastingTimer {
         public init() {}
 
         fileprivate init(_ values: [String: Double]) {
+            if let hours = values["fasting.targetHours"], (1...24).contains(hours) { targetHours = Int(hours) }
             afterDinner = values["fasting.afterDinner"] == 1
             endWithFood = values["fasting.endWithFood"] == 1
             if let delay = values["fasting.delay"] { delayMinutes = Int(delay) }
@@ -144,6 +154,7 @@ public enum FastingTimer {
         var changes: [String: Double] = ["fasting.delay": Double(delay),
                                          "fasting.afterDinner": settings.afterDinner ? 1 : 0,
                                          "fasting.endWithFood": settings.endWithFood ? 1 : 0]
+        changes["fasting.targetHours"] = Double(min(24, max(1, settings.targetHours)))
         if let due = values["fasting.due"], due > 0 {
             let revised = due + Double((delay - Automation(values).delayMinutes) * 60)
             changes["fasting.due"] = settings.afterDinner ? revised : 0
@@ -165,8 +176,7 @@ public enum FastingTimer {
             try await store.setCoreSetting("fasting.due", 0)
             return nil
         }
-        let target = await lastTargetMinutes(store: store)
-        let fast = FastingWindow(startTs: due, targetMinutes: target, createdTs: now)
+        let fast = FastingWindow(startTs: due, targetMinutes: settings.targetMinutes, createdTs: now)
         _ = try await store.beginFast(fast, scheduled: due)
         return nil
     }

@@ -170,6 +170,9 @@ private struct FastingSettingsSection: View {
 
     var body: some View {
         Section("Fasting timer") {
+            Stepper(value: $settings.targetHours, in: 1...24) {
+                LabeledContent("Target fast length") { Text("\(settings.targetHours) h") }
+            }
             Toggle("Start a fast after logging dinner", isOn: $settings.afterDinner)
             if settings.afterDinner {
                 Stepper(value: $settings.delayMinutes, in: 0...720, step: 5) {

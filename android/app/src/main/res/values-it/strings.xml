@@ -9359,4 +9359,7 @@ Tracciare ogni serie come variazione rispetto alla propria prima misurazione le 
     <string name="fast_after_dinner">Inizia il digiuno dopo aver registrato la cena</string>
     <string name="fast_start_delay">Ritardo di avvio</string>
     <string name="fast_end_food">Termina il digiuno quando registro del cibo</string>
+    <string name="fast_target_length">Durata prevista del digiuno</string>
+    <string name="fast_next">Prossimo digiuno</string>
+    <string name="fast_overdue">In ritardo</string>
 </resources>

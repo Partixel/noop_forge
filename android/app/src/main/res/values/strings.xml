@@ -9373,4 +9373,7 @@ Plotting each series as change from its own first reading puts them on one scale
     <string name="fast_after_dinner">Start a fast after logging dinner</string>
     <string name="fast_start_delay">Start delay</string>
     <string name="fast_end_food">End a fast when I log food</string>
+    <string name="fast_target_length">Target fast length</string>
+    <string name="fast_next">Next fast</string>
+    <string name="fast_overdue">Overdue</string>
 </resources>

@@ -9383,4 +9383,7 @@ Traçar cada série como variação face à sua própria primeira medição colo
     <string name="fast_after_dinner">Iniciar o jejum após registar o jantar</string>
     <string name="fast_start_delay">Atraso no início</string>
     <string name="fast_end_food">Terminar o jejum ao registar alimentos</string>
+    <string name="fast_target_length">Duração prevista do jejum</string>
+    <string name="fast_next">Próximo jejum</string>
+    <string name="fast_overdue">Em atraso</string>
 </resources>

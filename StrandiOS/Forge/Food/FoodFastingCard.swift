@@ -12,7 +12,7 @@ struct FoodFastingCard: View {
     @ObservedObject var fasting: ForgeFastingModel
     let undo: ForgeUndoQueue
     @EnvironmentObject private var repo: Repository
-    /// The length picked for the next fast; nil until the wearer picks one, then the last one is offered.
+    /// An override for one manual fast, including an explicit choice of no target.
     @State private var nextTarget: Int??
 
     var body: some View {
@@ -31,6 +31,22 @@ struct FoodFastingCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: ForgeRadius.inner, style: .continuous))
                 }
                 idleView
+                if let reminder = fasting.reminder {
+                    TimelineView(.periodic(from: .now, by: 1)) { tick in
+                        HStack {
+                            Text("Next fast")
+                            Spacer()
+                            let seconds = reminder - Int(tick.date.timeIntervalSince1970)
+                            if seconds < 0 {
+                                Text("Overdue")
+                            } else {
+                                Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .hourMinuteSecond)))
+                                    .monospacedDigit()
+                            }
+                        }
+                        .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
+                    }
+                }
             }
             ForEach(fasting.visibleEnded) { line in
                 Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
@@ -39,9 +55,11 @@ struct FoodFastingCard: View {
         }
         .forgeCard(padding: 16)
         .task { await fasting.load(repo: repo) }
+        .onChange(of: fasting.running?.id) { _, _ in nextTarget = nil }
+        .onChange(of: fasting.defaultTargetMinutes) { _, _ in nextTarget = nil }
     }
 
-    private var chosenTarget: Int? { nextTarget ?? fasting.lastTargetMinutes }
+    private var chosenTarget: Int? { nextTarget ?? fasting.defaultTargetMinutes }
 
     private var idleView: some View {
         HStack(spacing: 12) {
@@ -133,7 +151,7 @@ struct FoodFastingCard: View {
     private func lengthMenu(selected: Int?, pick: @escaping (Int?) -> Void) -> some View {
         Menu {
             Button(ForgeFastingModel.targetName(nil)) { pick(nil) }
-            ForEach(FastingTimer.targetHours, id: \.self) { hours in
+            ForEach(FastingTimer.targetHours(defaultMinutes: fasting.defaultTargetMinutes), id: \.self) { hours in
                 Button(ForgeFastingModel.targetName(hours * 60)) { pick(hours * 60) }
             }
         } label: {

@@ -9463,4 +9463,7 @@ NOOP не задаёт фиксированный порог, а берёт ег
     <string name="fast_after_dinner">Начинать голодание после записи ужина</string>
     <string name="fast_start_delay">Задержка начала</string>
     <string name="fast_end_food">Завершать голодание при записи еды</string>
+    <string name="fast_target_length">Целевая длительность голодания</string>
+    <string name="fast_next">Следующее голодание</string>
+    <string name="fast_overdue">Просрочено</string>
 </resources>

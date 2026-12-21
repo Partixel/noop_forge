@@ -10,8 +10,8 @@ enum CoreFasting {
         var running: FastingTimer.Status?
         /// A meal was logged during the running fast and its question waits.
         var asksToEnd: Bool
-        /// The length the next fast offers (the last one chosen), in minutes.
-        var lastTargetMinutes: Int?
+        var defaultTargetMinutes: Int
+        var reminder: Int?
         var choicesHours: [Int]
         /// Ended fasts of the last `days` days, newest first.
         var ended: [FastingTimer.Line]
@@ -33,7 +33,8 @@ enum CoreFasting {
             case "fasting.automation":
                 if let delay = int("delayMinutes"), let start = args["afterDinner"] as? Bool,
                    let end = args["endWithFood"] as? Bool {
-                    var settings = FastingTimer.Automation()
+                    var settings = try await FastingTimer.automation(store: store)
+                    if let hours = int("targetHours") { settings.targetHours = hours }
                     settings.afterDinner = start
                     settings.delayMinutes = delay
                     settings.endWithFood = end
@@ -43,11 +44,12 @@ enum CoreFasting {
             case "fasting.state":
                 let due = try await FastingTimer.refresh(store: store, now: now)
                 let running = try await store.runningFast()
+                let next = try await FastingTimer.nextFast(store: store)
                 let ended = await FastingTimer.ended(store: store, now: now, days: int("days") ?? 2)
                 return CoreRead.json(StateWire(due: due, running: running.map { FastingTimer.status($0, now: now) },
                                                asksToEnd: await FastingTimer.pendingQuestion(store: store) != nil,
-                                               lastTargetMinutes: await FastingTimer.lastTargetMinutes(store: store),
-                                               choicesHours: FastingTimer.targetHours,
+                                               defaultTargetMinutes: next.targetMinutes, reminder: next.reminder,
+                                               choicesHours: FastingTimer.targetHours(defaultMinutes: next.targetMinutes),
                                                ended: ended.compactMap(FastingTimer.line)))
             case "fasting.start":
                 let fast = try await FastingTimer.start(store: store, now: now, targetMinutes: int("targetMinutes"))

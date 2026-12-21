@@ -22,24 +22,26 @@ object CoreFasting {
     data class Line(val id: String, val startTs: Long, val endTs: Long, val seconds: Long, val durationText: String)
 
     data class State(
-        val running: Running?, val asksToEnd: Boolean, val lastTargetMinutes: Int?, val choicesHours: List<Int>,
+        val running: Running?, val asksToEnd: Boolean, val defaultTargetMinutes: Int, val reminder: Long?, val choicesHours: List<Int>,
         val ended: List<Line>, val due: Long?,
     )
 
-    data class Automation(val afterDinner: Boolean, val delayMinutes: Int, val endWithFood: Boolean)
+    data class Automation(val afterDinner: Boolean, val delayMinutes: Int, val endWithFood: Boolean, val targetHours: Int)
 
     fun automation(context: Context, update: Automation? = null): Automation? {
         CoreRead.open(context)
         val args = JSONObject()
         if (update != null) {
+            args.put("targetHours", update.targetHours)
             args.put("afterDinner", update.afterDinner).put("delayMinutes", update.delayMinutes)
                 .put("endWithFood", update.endWithFood)
         }
         val value = obj("fasting.automation", args) ?: return null
-        return Automation(value.getBoolean("afterDinner"), value.getInt("delayMinutes"), value.getBoolean("endWithFood"))
+        return Automation(value.getBoolean("afterDinner"), value.getInt("delayMinutes"), value.getBoolean("endWithFood"),
+                          value.getInt("targetHours"))
     }
 
-    /** The running fast, the pending meal question, the last length and the fasts that ended in the last [days]. */
+    /** The running fast, the pending meal question, the configured length and the fasts that ended in the last [days]. */
     fun state(context: Context, days: Int = 2): State? {
         CoreRead.open(context)
         val o = obj("fasting.state", JSONObject().put("days", days)) ?: return null
@@ -47,7 +49,7 @@ object CoreFasting {
             due = o.long("due"),
             running = o.optJSONObject("running")?.let(::running),
             asksToEnd = o.optBoolean("asksToEnd"),
-            lastTargetMinutes = o.int("lastTargetMinutes"),
+            defaultTargetMinutes = o.getInt("defaultTargetMinutes"), reminder = o.long("reminder"),
             choicesHours = o.optJSONArray("choicesHours")?.let { a -> (0 until a.length()).map { a.optInt(it) } }.orEmpty(),
             ended = o.optJSONArray("ended")?.let(::lines).orEmpty(),
         )

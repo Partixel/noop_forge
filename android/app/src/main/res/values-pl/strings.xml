@@ -9462,4 +9462,7 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="fast_after_dinner">Rozpocznij post po zapisaniu kolacji</string>
     <string name="fast_start_delay">Opóźnienie rozpoczęcia</string>
     <string name="fast_end_food">Zakończ post po zapisaniu jedzenia</string>
+    <string name="fast_target_length">Docelowy czas postu</string>
+    <string name="fast_next">Następny post</string>
+    <string name="fast_overdue">Po terminie</string>
 </resources>

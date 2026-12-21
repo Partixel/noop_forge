@@ -80,8 +80,6 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
     val coreRevision by CoreShadow.dataRevision.collectAsState()
     var state by remember { mutableStateOf<CoreFasting.State?>(null) }
     var hidden by remember { mutableStateOf(emptySet<String>()) }
-    var picked by remember { mutableStateOf<Int?>(null) }
-    var pickedSet by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     // The page's own revision moves after a meal is logged, which is when the core may have a question waiting.
     LaunchedEffect(coreRevision, pageRevision) {
@@ -105,19 +103,21 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
                 // Idle with no fast ended today or yesterday: the timer's picture above Start. Decorative only.
                 // A strip, not the page's largest picture: the timer is idle (unslop round, 2026-12-19, as iOS).
                 if (s.ended.none { it.id !in hidden }) ForgePagePhoto(R.drawable.fasting_hero, height = 96.dp)
-                val chosen = if (pickedSet) picked else s.lastTargetMinutes
+                var picked by remember(s.defaultTargetMinutes) { mutableStateOf<Int?>(s.defaultTargetMinutes) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FastingIcon()
                     Spacer(Modifier.width(ForgeMetrics.space3))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.w23_fasting_timer), style = Forge.type.body.copy(fontWeight = FontWeight.SemiBold),
                              color = Forge.colors.text)
-                        FastingLengthMenu(chosen, s.choicesHours) { picked = it; pickedSet = true }
+                        FastingLengthMenu(picked, s.choicesHours) { picked = it }
                     }
                     FastingPill(stringResource(R.string.w23_start), Icons.Rounded.PlayArrow) {
-                        act { CoreFasting.start(context, chosen) }
+                        val target = picked
+                        act { CoreFasting.start(context, target) }
                     }
                 }
+                s.reminder?.let { NextFastCountdown(it) }
             } else {
                 FastingRunning(running, s.choicesHours, onEnd = { act { CoreFasting.stop(context) } },
                                onLength = { minutes -> act { CoreFasting.setTarget(context, minutes) } })
@@ -142,6 +142,22 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
         asking = false
         act { CoreFasting.answer(context, end) }
     })
+}
+
+@Composable
+private fun NextFastCountdown(reminder: Long) {
+    var remaining by remember(reminder) { mutableLongStateOf(reminder - System.currentTimeMillis() / 1000) }
+    LaunchedEffect(reminder) {
+        while (remaining >= 0) {
+            delay(1000)
+            remaining = reminder - System.currentTimeMillis() / 1000
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.fast_next), Modifier.weight(1f), style = Forge.type.footnote, color = Forge.colors.textSecondary)
+        Text(if (remaining < 0) stringResource(R.string.fast_overdue) else clockDuration(remaining),
+             style = Forge.type.captionNumber, color = Forge.colors.text)
+    }
 }
 
 /** The running fast: since when, the time fasted ticking, End, the length and the time left. */
@@ -301,6 +317,6 @@ internal object FastingNotification {
 /** The Log sheet's one tap (as iOS `ForgeFastingModel.toggle`): starts a fast with the last length, or ends it. */
 internal fun toggleFast(context: Context) {
     val state = CoreFasting.state(context) ?: return
-    if (state.running == null) CoreFasting.start(context, state.lastTargetMinutes) else CoreFasting.stop(context)
+    if (state.running == null) CoreFasting.start(context, state.defaultTargetMinutes) else CoreFasting.stop(context)
     FastingNotification.follow(context, CoreFasting.state(context)?.running)
 }

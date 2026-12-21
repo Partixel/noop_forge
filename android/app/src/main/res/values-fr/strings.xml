@@ -9390,4 +9390,7 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="fast_after_dinner">Commencer le jeûne après avoir enregistré le dîner</string>
     <string name="fast_start_delay">Délai avant le début</string>
     <string name="fast_end_food">Terminer le jeûne quand je note un aliment</string>
+    <string name="fast_target_length">Durée de jeûne visée</string>
+    <string name="fast_next">Prochain jeûne</string>
+    <string name="fast_overdue">En retard</string>
 </resources>

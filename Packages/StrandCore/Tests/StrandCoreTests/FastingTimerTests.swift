@@ -41,8 +41,9 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(first, again)
         let changed = try await FastingTimer.setTarget(store: store, minutes: 18 * 60)
         XCTAssertEqual(changed?.targetMinutes, 1080)
-        let last = await FastingTimer.lastTargetMinutes(store: store)
-        XCTAssertEqual(last, 1080)
+        let next = try await FastingTimer.nextFast(store: store)
+        XCTAssertEqual(next.targetMinutes, 960)
+        XCTAssertNil(next.reminder)
     }
 
     func testStoppingKeepsTheFastAndASlipIsDropped() async throws {
@@ -119,6 +120,26 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertTrue(saved)
         let pending = await FastingTimer.pendingQuestion(store: store)
         XCTAssertEqual(pending?.mealAt, now - 60)
+    }
+
+    func testReminderUsesConfiguredLengthAndLastEndEvenAfterAManualOverride() async throws {
+        let store = try await WhoopStore.inMemory()
+        let empty = try await FastingTimer.nextFast(store: store)
+        XCTAssertEqual(empty.targetMinutes, 16 * 60)
+        XCTAssertNil(empty.reminder)
+        let end = 1_766_000_000
+        try await FastingTimer.start(store: store, now: end - 3600, targetMinutes: 720)
+        try await FastingTimer.stop(store: store, at: end)
+        let next = try await FastingTimer.nextFast(store: store)
+        XCTAssertEqual(next.targetMinutes, 16 * 60)
+        XCTAssertEqual(next.reminder, end + 8 * 3600)
+        var settings = FastingTimer.Automation()
+        settings.targetHours = 17
+        try await FastingTimer.configure(settings, store: store)
+        let revised = try await FastingTimer.nextFast(store: store)
+        XCTAssertEqual(revised.targetMinutes, 17 * 60)
+        XCTAssertEqual(revised.reminder, end + 7 * 3600)
+        XCTAssertTrue(FastingTimer.targetHours(defaultMinutes: revised.targetMinutes).contains(17))
     }
 
     func testDinnerDelaySurvivesLateRefreshAndDoesNotDuplicateTheFast() async throws {
@@ -199,11 +220,12 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertNil(running)
     }
 
-    func testImmediateDinnerStartExcludesPastDaysAndKeepsTheLastTarget() async throws {
+    func testImmediateDinnerStartExcludesPastDaysAndUsesConfiguredTarget() async throws {
         let store = try await WhoopStore.inMemory()
         var settings = FastingTimer.Automation()
         settings.afterDinner = true
         settings.delayMinutes = 0
+        settings.targetHours = 18
         try await FastingTimer.configure(settings, store: store)
         let now = Int(Date().timeIntervalSince1970)
         try await FastingTimer.start(store: store, now: now - 3600, targetMinutes: 720)
@@ -215,7 +237,7 @@ final class FastingTimerTests: XCTestCase {
         let dinner = FoodLog.quickEntry(name: "Soup", kcal: 200, at: Date(), meal: .dinner)
         await FoodLog.save(store: store, [dinner])
         let running = try await store.runningFast()
-        XCTAssertEqual(running?.targetMinutes, 720)
+        XCTAssertEqual(running?.targetMinutes, 1080)
         XCTAssertNil(running?.mealAt)
     }
 

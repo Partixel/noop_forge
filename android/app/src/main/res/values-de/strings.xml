@@ -9313,4 +9313,7 @@ Jede Reihe als Veränderung gegenüber ihrer eigenen ersten Messung zu zeichnen 
     <string name="fast_after_dinner">Fasten nach dem Eintragen des Abendessens starten</string>
     <string name="fast_start_delay">Startverzögerung</string>
     <string name="fast_end_food">Fasten beim Eintragen von Essen beenden</string>
+    <string name="fast_target_length">Zieldauer des Fastens</string>
+    <string name="fast_next">Nächstes Fasten</string>
+    <string name="fast_overdue">Überfällig</string>
 </resources>
