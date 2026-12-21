@@ -1925,16 +1925,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Recheck when the review opens or analysis stores new sleep. */
     val pendingNaps = combine(com.noop.data.NapStore.observePending(appContext), com.noop.core.CoreShadow.dataRevision) { _, _ ->
         com.noop.core.CoreRead.open(appContext)
-        com.noop.data.NapStore.refresh(appContext)
-        com.noop.data.NapStore.pending(appContext)
+        com.noop.data.NapStore.refresh(appContext).pending
     }.flowOn(Dispatchers.IO).distinctUntilChanged()
 
     /** Recheck against recorded sleep before accepting, and keep the question if the write fails. */
     suspend fun acceptDetectedNap(candidate: com.noop.analytics.NapCandidate) = napReviewActions.withLock {
         withContext(Dispatchers.IO) {
             val store = com.noop.data.NapStore
-            val current = store.refresh(appContext, store.idFor(candidate)) ?: return@withContext
-            if (runCatching { repository.addManualNap(deviceId, current.start, current.end) }.getOrDefault(false)) {
+            val current = store.refresh(appContext, store.idFor(candidate)).selected ?: return@withContext
+            val saved = runCatching { repository.addManualNap(deviceId, current.start, current.end) }
+                .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+                .getOrDefault(false)
+            if (saved) {
                 store.remove(appContext, store.idFor(current))
                 store.refresh(appContext)
                 launchRescoreAfterEdit()

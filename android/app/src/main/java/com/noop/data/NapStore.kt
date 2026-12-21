@@ -105,7 +105,7 @@ object NapStore {
         row.getDouble("confidence"),
     )
 
-    private data class Review(val pending: List<NapCandidate>, val selected: NapCandidate?)
+    internal data class Review(val pending: List<NapCandidate>, val selected: NapCandidate?)
 
     private fun reconcile(candidates: List<NapCandidate>, dismissed: Set<String>, now: Long, selected: String?): Review? {
         if (candidates.isEmpty()) return Review(emptyList(), null)
@@ -120,8 +120,10 @@ object NapStore {
         }.getOrNull()
     }
 
-    private fun writePending(context: Context, list: List<NapCandidate>) {
-        prefs(context).edit().putString(KEY_PENDING, JSONArray(list.map(::encode)).toString()).apply()
+    private fun writePending(context: Context, list: List<NapCandidate>, dismissed: Set<String>? = null) {
+        prefs(context).edit().putString(KEY_PENDING, JSONArray(list.map(::encode)).toString()).apply {
+            if (dismissed != null) putStringSet(KEY_DISMISSED, dismissed)
+        }.apply()
     }
 
     @Synchronized
@@ -138,13 +140,13 @@ object NapStore {
     }
 
     @Synchronized
-    fun refresh(context: Context, selected: String? = null,
-                now: Long = System.currentTimeMillis() / 1000L): NapCandidate? {
+    internal fun refresh(context: Context, selected: String? = null,
+                         now: Long = System.currentTimeMillis() / 1000L): Review {
         val current = pending(context, now)
         val dismissed = pruneDismissed(dismissedIds(context), now - (RETENTION_HOURS * 3600).toLong())
-        val review = reconcile(current, dismissed, now, selected) ?: return null
+        val review = reconcile(current, dismissed, now, selected) ?: return Review(current, null)
         if (current != review.pending) writePending(context, review.pending)
-        return review.selected
+        return review
     }
 
     @Synchronized
@@ -160,14 +162,14 @@ object NapStore {
      */
     @Synchronized
     fun dismiss(context: Context, id: String, nowEpochSec: Long = System.currentTimeMillis() / 1000L): List<NapCandidate> {
-        val selected = refresh(context, id, nowEpochSec)
-            ?: pending(context, nowEpochSec).firstOrNull { idFor(it) == id }
-            ?: return pending(context, nowEpochSec)
+        val review = refresh(context, id, nowEpochSec)
+        val selected = review.selected ?: review.pending.firstOrNull { idFor(it) == id } ?: return review.pending
         val cutoff = nowEpochSec - (RETENTION_HOURS * 3600).toLong()
         // Keep only still-fresh dismissed ids, then record this one (pure prune, unit-tested).
         val kept = pruneDismissed(dismissedIds(context), cutoff).toMutableSet()
         kept.add(idFor(selected))
-        prefs(context).edit().putStringSet(KEY_DISMISSED, kept).apply()
-        return remove(context, idFor(selected), nowEpochSec)
+        val next = review.pending.filterNot { it == selected }
+        writePending(context, next, kept)
+        return next
     }
 }
