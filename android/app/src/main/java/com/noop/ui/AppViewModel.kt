@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
@@ -1919,18 +1920,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         com.noop.analytics.NapPrefs.setEnabled(appContext, enabled)
     }
 
-    /** The detected naps awaiting review (newest first). Shown on the Sleep page. */
-    val pendingNaps = com.noop.data.NapStore.observePending(appContext)
+    private val napReviewActions = kotlinx.coroutines.sync.Mutex()
 
-    /** Save the accepted nap through the overlap-guarded manual path before removing it from review. */
-    suspend fun acceptDetectedNap(candidate: com.noop.analytics.NapCandidate) {
-        addManualNap(candidate.start, candidate.end)
-        com.noop.data.NapStore.remove(appContext, com.noop.data.NapStore.idFor(candidate))
+    /** Recheck when the review opens or analysis stores new sleep. */
+    val pendingNaps = combine(com.noop.data.NapStore.observePending(appContext), com.noop.core.CoreShadow.dataRevision) { _, _ ->
+        com.noop.core.CoreRead.open(appContext)
+        com.noop.data.NapStore.refresh(appContext)
+        com.noop.data.NapStore.pending(appContext)
+    }.flowOn(Dispatchers.IO).distinctUntilChanged()
+
+    /** Recheck against recorded sleep before accepting, and keep the question if the write fails. */
+    suspend fun acceptDetectedNap(candidate: com.noop.analytics.NapCandidate) = napReviewActions.withLock {
+        withContext(Dispatchers.IO) {
+            val store = com.noop.data.NapStore
+            val current = store.refresh(appContext, store.idFor(candidate)) ?: return@withContext
+            if (runCatching { repository.addManualNap(deviceId, current.start, current.end) }.getOrDefault(false)) {
+                store.remove(appContext, store.idFor(current))
+                store.refresh(appContext)
+                launchRescoreAfterEdit()
+            }
+        }
     }
 
-    /** Remember the dismissed window so detection cannot queue it again. */
     fun dismissDetectedNap(candidate: com.noop.analytics.NapCandidate) {
-        com.noop.data.NapStore.dismiss(appContext, com.noop.data.NapStore.idFor(candidate))
+        viewModelScope.launch(Dispatchers.IO) {
+            napReviewActions.withLock {
+                val store = com.noop.data.NapStore
+                store.dismiss(appContext, store.idFor(candidate))
+            }
+        }
     }
 
     /**

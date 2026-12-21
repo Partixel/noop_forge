@@ -9,7 +9,7 @@ import WhoopProtocol
 public enum NapDetector {
     public enum Verdict: String, Sendable { case nap, none, inconclusive }
 
-    public struct Candidate: Equatable, Sendable {
+    public struct Candidate: Codable, Equatable, Sendable {
         public let start: Int
         public let end: Int
         /// Mean HR over the quiet stretch, nil when no HR landed.
@@ -17,12 +17,71 @@ public enum NapDetector {
         /// 0...1 ordering confidence; not a probability, not a diagnosis.
         public let confidence: Double
         public var durationS: Int { end - start }
+        public var reviewSpan: ReviewSpan { ReviewSpan(start: start, end: end) }
 
         /// Public so a platform can build a candidate for its own review queue and its tests — the queue
         /// is where the wearer answers, and it must be testable without running a detection first.
         public init(start: Int, end: Int, meanHr: Int?, confidence: Double) {
             self.start = start; self.end = end; self.meanHr = meanHr; self.confidence = confidence
         }
+    }
+
+    public struct ReviewSpan: Sendable {
+        public let start: Int
+        public let end: Int
+
+        public init(start: Int, end: Int) {
+            self.start = start
+            self.end = end
+        }
+
+        public init?(_ id: String) {
+            let parts = id.split(separator: "|")
+            guard parts.count == 2, let start = Int(parts[0]), let end = Int(parts[1]),
+                  start > 0, end > start else { return nil }
+            self.init(start: start, end: end)
+        }
+
+        public func overlaps(_ other: Self) -> Bool {
+            start < other.end && other.start < end
+        }
+
+        public func isNear(_ other: Self) -> Bool {
+            max(start, other.start) - min(end, other.end) <= 300
+        }
+    }
+
+    public static func reconcileReview(_ candidates: [Candidate], dismissedIds: [String],
+                                       recordedSleep: [ReviewSpan]) -> [Candidate] {
+        let dismissed = dismissedIds.compactMap(ReviewSpan.init)
+        func eligible(_ candidate: Candidate) -> Bool {
+            let span = candidate.reviewSpan
+            return span.start > 0 && span.end > span.start
+                && !recordedSleep.contains { span.overlaps($0) }
+                && !dismissed.contains { span.isNear($0) }
+        }
+        let ordered = candidates.filter(eligible).sorted {
+            if $0.start != $1.start { return $0.start < $1.start }
+            if $0.end != $1.end { return $0.end > $1.end }
+            if $0.confidence != $1.confidence { return $0.confidence > $1.confidence }
+            return ($0.meanHr ?? 0) > ($1.meanHr ?? 0)
+        }
+        var merged: [Candidate] = []
+        for candidate in ordered {
+            guard let previous = merged.last, previous.reviewSpan.isNear(candidate.reviewSpan),
+                  !recordedSleep.contains(where: {
+                      ReviewSpan(start: previous.start, end: max(previous.end, candidate.end)).overlaps($0)
+                  }) else {
+                merged.append(candidate)
+                continue
+            }
+            if candidate.end > previous.end {
+                merged[merged.count - 1] = Candidate(
+                    start: previous.start, end: candidate.end, meanHr: nil,
+                    confidence: max(previous.confidence, candidate.confidence))
+            }
+        }
+        return Array(merged.filter(eligible).reversed())
     }
 
     public struct Decision: Equatable, Sendable {

@@ -336,6 +336,24 @@ public enum CoreCall {
             case .blocked(let s, let e):
                 return CoreRead.json(["outcome": "blocked", "start": "\(s)", "end": "\(e)"])
             }
+        case "nap.review":
+            guard let reader = ShadowSession.reader,
+                  let rows = args["candidates"],
+                  let data = try? JSONSerialization.data(withJSONObject: rows),
+                  let candidates = try? JSONDecoder().decode([NapDetector.Candidate].self, from: data)
+            else { return #"{"error":"napReviewUnavailable"}"# }
+            let windows = await reader.napReviewSleep(now: int("now", 0))
+            let pending = NapDetector.reconcileReview(candidates, dismissedIds: args["dismissed"] as? [String] ?? [],
+                                                       recordedSleep: windows)
+            struct Review: Encodable {
+                let pending: [NapDetector.Candidate]
+                let selected: NapDetector.Candidate?
+            }
+            let selected = NapDetector.ReviewSpan(string("selected"))
+            return CoreRead.json(Review(pending: pending, selected: pending.first {
+                guard let selected else { return false }
+                return $0.reviewSpan.overlaps(selected)
+            }))
         case "nap.evaluate":
             // Android's nap review card (CORE-ONLY-PLAN, decision 6): the core's NapDetector over the strap's
             // gravity and heart rate in [from, to], with the wearer's settings.

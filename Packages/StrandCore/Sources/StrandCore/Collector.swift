@@ -187,6 +187,12 @@ public final class Collector {
         return (try? await s.gravitySamples(deviceId: deviceId, from: from, to: to, limit: limit)) ?? []
     }
 
+    public func napReviewSleep(now: Int) async -> [NapDetector.ReviewSpan] {
+        guard let store = concreteStore else { return [] }
+        return await StoreReader(store: store, activeDeviceId: deviceId, registeredWhoopIds: [])
+            .napReviewSleep(now: now)
+    }
+
     /// The newest scored night's resting heart rate, or nil when no night carries one. The nap review
     /// (#49) judges a still daytime window against the wearer's own SLEEPING level: a cinema seat is
     /// quiet and low, but not as low as sleep.

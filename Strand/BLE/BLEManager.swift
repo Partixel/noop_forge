@@ -6597,6 +6597,8 @@ public final class BLEManager: NSObject, ObservableObject {
         guard NapReviewPrefs.enabled() else { return }   // cheap gate before any store read
         Task { @MainActor in
             let nowSec = Int(Date().timeIntervalSince1970)
+            let recordedSleep = await collector?.napReviewSleep(now: nowSec) ?? []
+            NapReviewStore.reconcile(recordedSleep: recordedSleep, now: nowSec)
             let from = nowSec - BLEManager.inactivityLookbackSeconds
             let gravity = await collector?.recentGravity(from: from, to: nowSec) ?? []
             guard !gravity.isEmpty else { return }
@@ -6609,9 +6611,11 @@ public final class BLEManager: NSObject, ObservableObject {
                                                 config: NapReviewPrefs.config())
             guard decision.verdict == .nap, let candidate = decision.candidate,
                   candidate.end > highWater else { return }
-            NapReviewStore.enqueue(PendingNap(candidate), now: nowSec)
+            let pending = NapReviewStore.reconcile(adding: PendingNap(candidate), recordedSleep: recordedSleep, now: nowSec)
             NapReviewPrefs.setHighWater(candidate.end)
-            log("Nap: a \(candidate.durationS / 60)-min window is waiting for your yes or no.")
+            if pending.contains(where: { $0.start <= candidate.start && $0.end >= candidate.end }) {
+                log("Nap: a \(candidate.durationS / 60)-min window is waiting for your yes or no.")
+            }
         }
     }
 

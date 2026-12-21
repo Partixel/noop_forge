@@ -215,6 +215,11 @@ public struct StoreReader: Sendable {
         return (imported + computedKept).sorted { $0.effectiveStartTs < $1.effectiveStartTs }
     }
 
+    public func napReviewSleep(now: Int) async -> [NapDetector.ReviewSpan] {
+        let sessions = await allSleepSessions(from: now - 3 * 86_400, to: now)
+        return sessions.map { NapDetector.ReviewSpan(start: $0.effectiveStartTs, end: $0.endTs) }
+    }
+
     /// The wearer's learned habitual midsleep (local seconds of the day) from the sleep blocks between `from`
     /// and `to`, the imported and computed unions each de-duplicated, keyed by the local day of each block's
     /// midpoint (`SleepStageTotals.habitualMidsleepSec`). nil during the cold start. (#547)

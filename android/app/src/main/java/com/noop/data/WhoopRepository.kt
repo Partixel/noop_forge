@@ -1158,19 +1158,19 @@ class WhoopRepository(
      *  (userEdited = true, startTsAdjusted = null), so the recompute overlap guard preserves it and it is
      *  NEVER folded into the night's main sleep (which would mislabel the awake daytime gap as light
      *  sleep). Purely additive , the DAO's IGNORE-on-conflict makes a same-onset add a no-op. */
-    suspend fun addManualNap(strapDeviceId: String, startTs: Long, endTs: Long) {
+    suspend fun addManualNap(strapDeviceId: String, startTs: Long, endTs: Long): Boolean {
         // #940 belt-and-braces (same rule as updateSleepSessionTimes): a manually-added session
         // can't end in the future or invert; a future nap would otherwise own the tab's newest day
         // as an all-awake phantom exactly like the bad edit did. The clamped end is used verbatim.
         val (safeStartTs, safeEndTs) = com.noop.analytics.SleepEditGuard.clampedEditWindow(
             startTs, endTs, System.currentTimeMillis() / 1000L,
-        ) ?: return
+        ) ?: return false
         val computedId = computedDeviceId(strapDeviceId)
         val stagesJSON = com.noop.analytics.SleepStageHealer.restageFromRaw(strapDeviceId, safeStartTs, safeEndTs)
             ?: com.noop.analytics.AnalyticsEngine.encodeStages(
                 listOf(com.noop.analytics.StageSegment(start = safeStartTs, end = safeEndTs, stage = "wake")),
             )
-        dao.insertSleepSession(
+        val inserted = dao.insertSleepSession(
             SleepSession(
                 deviceId = computedId,
                 startTs = safeStartTs,
@@ -1181,7 +1181,9 @@ class WhoopRepository(
                 startTsAdjusted = null,
             ),
         )
+        if (inserted <= 0) return false
         mirror("sleepSession", listOf(listOf(computedId, safeStartTs)))
+        return true
     }
 
     /** Asleep fraction (light+deep+rem ÷ total in-bed) of a segment-array [stagesJSON], or null when the

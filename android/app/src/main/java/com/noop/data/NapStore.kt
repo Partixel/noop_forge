@@ -95,33 +95,59 @@ object NapStore {
     private fun dismissedIds(context: Context): Set<String> =
         prefs(context).getStringSet(KEY_DISMISSED, emptySet())?.toSet() ?: emptySet()
 
-    private fun writePending(context: Context, list: List<NapCandidate>) {
-        val arr = JSONArray()
-        for (c in list) {
-            val o = JSONObject()
-            o.put("start", c.start)
-            o.put("end", c.end)
-            if (c.meanHr != null) o.put("meanHr", c.meanHr) else o.put("meanHr", JSONObject.NULL)
-            o.put("confidence", c.confidence)
-            arr.put(o)
-        }
-        prefs(context).edit().putString(KEY_PENDING, arr.toString()).apply()
+    private fun encode(candidate: NapCandidate): JSONObject = JSONObject()
+        .put("start", candidate.start).put("end", candidate.end)
+        .put("meanHr", candidate.meanHr ?: JSONObject.NULL).put("confidence", candidate.confidence)
+
+    private fun decode(row: JSONObject): NapCandidate = NapCandidate(
+        row.getLong("start"), row.getLong("end"),
+        if (row.isNull("meanHr")) null else row.getInt("meanHr"),
+        row.getDouble("confidence"),
+    )
+
+    private data class Review(val pending: List<NapCandidate>, val selected: NapCandidate?)
+
+    private fun reconcile(candidates: List<NapCandidate>, dismissed: Set<String>, now: Long, selected: String?): Review? {
+        if (candidates.isEmpty()) return Review(emptyList(), null)
+        if (!com.noop.core.SwiftCore.available) return null
+        val args = JSONObject().put("candidates", JSONArray(candidates.map(::encode)))
+            .put("dismissed", JSONArray(dismissed.toList())).put("now", now).put("selected", selected)
+        val result = com.noop.core.SwiftCore.call("nap.review", args.toString()) ?: return null
+        return runCatching {
+            val answer = JSONObject(result)
+            val rows = answer.getJSONArray("pending")
+            Review(List(rows.length()) { decode(rows.getJSONObject(it)) }, answer.optJSONObject("selected")?.let(::decode))
+        }.getOrNull()
     }
 
-    /**
-     * Queue a freshly-detected candidate for review. No-op (returns false) when the window is already
-     * pending OR was previously dismissed — so the same offload window can be re-detected without
-     * spamming the queue. Returns true when it was newly enqueued.
-     */
+    private fun writePending(context: Context, list: List<NapCandidate>) {
+        prefs(context).edit().putString(KEY_PENDING, JSONArray(list.map(::encode)).toString()).apply()
+    }
+
+    @Synchronized
     fun enqueue(context: Context, candidate: NapCandidate, nowEpochSec: Long = System.currentTimeMillis() / 1000L): Boolean {
         val current = pending(context, nowEpochSec)
-        val pendingIds = current.map { idFor(it) }.toSet()
-        if (!shouldEnqueue(candidate, pendingIds, dismissedIds(context))) return false
-        writePending(context, (listOf(candidate) + current).sortedByDescending { it.start })
-        return true
+        val dismissed = pruneDismissed(dismissedIds(context), nowEpochSec - (RETENTION_HOURS * 3600).toLong())
+        val next = reconcile(current + candidate, dismissed, nowEpochSec, null)?.pending
+            ?: if (shouldEnqueue(candidate, current.map(::idFor).toSet(), dismissed)) {
+                (current + candidate).sortedByDescending { it.start }
+            } else current
+        if (current == next) return false
+        writePending(context, next)
+        return next.any { it.start <= candidate.start && it.end >= candidate.end }
     }
 
-    /** Remove a candidate from the pending queue WITHOUT marking it dismissed (used after accept). */
+    @Synchronized
+    fun refresh(context: Context, selected: String? = null,
+                now: Long = System.currentTimeMillis() / 1000L): NapCandidate? {
+        val current = pending(context, now)
+        val dismissed = pruneDismissed(dismissedIds(context), now - (RETENTION_HOURS * 3600).toLong())
+        val review = reconcile(current, dismissed, now, selected) ?: return null
+        if (current != review.pending) writePending(context, review.pending)
+        return review.selected
+    }
+
+    @Synchronized
     fun remove(context: Context, id: String, nowEpochSec: Long = System.currentTimeMillis() / 1000L): List<NapCandidate> {
         val next = pending(context, nowEpochSec).filterNot { idFor(it) == id }
         writePending(context, next)
@@ -132,12 +158,16 @@ object NapStore {
      * Dismiss a candidate: drop it from pending AND record its id so a later re-detect can't re-queue it.
      * The dismissed-id set is pruned to the retention horizon so it can't grow without bound.
      */
+    @Synchronized
     fun dismiss(context: Context, id: String, nowEpochSec: Long = System.currentTimeMillis() / 1000L): List<NapCandidate> {
+        val selected = refresh(context, id, nowEpochSec)
+            ?: pending(context, nowEpochSec).firstOrNull { idFor(it) == id }
+            ?: return pending(context, nowEpochSec)
         val cutoff = nowEpochSec - (RETENTION_HOURS * 3600).toLong()
         // Keep only still-fresh dismissed ids, then record this one (pure prune, unit-tested).
         val kept = pruneDismissed(dismissedIds(context), cutoff).toMutableSet()
-        kept.add(id)
+        kept.add(idFor(selected))
         prefs(context).edit().putStringSet(KEY_DISMISSED, kept).apply()
-        return remove(context, id, nowEpochSec)
+        return remove(context, idFor(selected), nowEpochSec)
     }
 }

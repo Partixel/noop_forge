@@ -48,6 +48,8 @@ struct PendingNap: Identifiable, Equatable, Codable {
     var id: String { "\(start)|\(end)" }
     var durationMin: Int { max(0, (end - start) / 60) }
 
+    var candidate: NapDetector.Candidate { .init(start: start, end: end, meanHr: meanHr, confidence: confidence) }
+
     init(_ candidate: NapDetector.Candidate) {
         start = candidate.start
         end = candidate.end
@@ -94,21 +96,22 @@ enum NapReviewStore {
         return retained(items, now: now)
     }
 
-    /// Queue a candidate, or do nothing when it is already queued or was declined. Returns the list the
-    /// review surface should now show.
+    @MainActor
     @discardableResult
-    static func enqueue(_ candidate: PendingNap, now: Int = Int(Date().timeIntervalSince1970),
-                        _ d: UserDefaults = .standard) -> [PendingNap] {
+    static func reconcile(adding candidate: PendingNap? = nil, recordedSleep: [NapDetector.ReviewSpan],
+                          now: Int = Int(Date().timeIntervalSince1970), _ d: UserDefaults = .standard) -> [PendingNap] {
         let current = pending(now: now, d)
-        let dismissed = Set(retainedIds(d.stringArray(forKey: dismissedKey) ?? [], now: now))
-        guard shouldEnqueue(candidate, pending: current, dismissedIds: dismissed) else { return current }
-        let next = retained(current + [candidate], now: now)
-        write(next, d)
+        let dismissed = retainedIds(d.stringArray(forKey: dismissedKey) ?? [], now: now)
+        let candidates = retained(current + (candidate.map { [$0] } ?? []), now: now)
+        let next = NapDetector.reconcileReview(candidates.map(\.candidate), dismissedIds: dismissed,
+                                               recordedSleep: recordedSleep).map(PendingNap.init)
+        if next != current { write(next, d) }
         return next
     }
 
     /// Drop a candidate the wearer accepted: it becomes a real session through `addManualNap`, so it is
     /// not remembered as declined.
+    @MainActor
     @discardableResult
     static func remove(id: String, now: Int = Int(Date().timeIntervalSince1970),
                        _ d: UserDefaults = .standard) -> [PendingNap] {
@@ -119,13 +122,17 @@ enum NapReviewStore {
 
     /// Drop a candidate the wearer declined AND remember the window, so the next offload over the same
     /// hours does not ask again.
+    @MainActor
     @discardableResult
     static func dismiss(id: String, now: Int = Int(Date().timeIntervalSince1970),
                         _ d: UserDefaults = .standard) -> [PendingNap] {
+        guard let span = NapDetector.ReviewSpan(id), let current = pending(now: now, d).first(where: {
+            $0.candidate.reviewSpan.overlaps(span)
+        }) else { return pending(now: now, d) }
         var ids = retainedIds(d.stringArray(forKey: dismissedKey) ?? [], now: now)
-        if !ids.contains(id) { ids.append(id) }
+        if !ids.contains(current.id) { ids.append(current.id) }
         d.set(ids, forKey: dismissedKey)
-        return remove(id: id, now: now, d)
+        return remove(id: current.id, now: now, d)
     }
 
     private static func write(_ items: [PendingNap], _ d: UserDefaults) {

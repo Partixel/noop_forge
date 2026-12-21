@@ -2330,6 +2330,11 @@ final class Repository: ObservableObject {
         await refresh()
     }
 
+    func napReviewSleep(now: Int) async -> [NapDetector.ReviewSpan]? {
+        guard let store = await ensureStore() else { return nil }
+        return await reader(store).napReviewSleep(now: now)
+    }
+
     /// Reads what `ManualSleepPlan` needs and hands it the decision. The RULE is shared with Android
     /// (one `decide`); only reading the rows differs by platform.
     func manualSleepPreflight(startTs: Int, endTs: Int) async -> ManualSleepPlan.Outcome {

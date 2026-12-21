@@ -5402,6 +5402,7 @@ class WhoopBleClient(
         ioScope.launch {
             try {
                 val nowSec = System.currentTimeMillis() / 1000L
+                NapStore.refresh(context, now = nowSec)
                 // Look back over the freshly-offloaded daytime window (the same lookback the inactivity /
                 // stress hooks read), so a brief afternoon nap that just landed gets judged.
                 val from = nowSec - INACTIVITY_LOOKBACK_S

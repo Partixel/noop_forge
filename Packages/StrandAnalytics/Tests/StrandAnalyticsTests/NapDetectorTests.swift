@@ -4,6 +4,29 @@ import WhoopProtocol
 
 /// Fork (DX23876): the nap detector moved from Android's Kotlin into the core keeps its tri-state verdict.
 final class NapDetectorTests: XCTestCase {
+    private func nap(_ start: Int, _ end: Int, hr: Int? = 63) -> NapDetector.Candidate {
+        .init(start: start, end: end, meanHr: hr, confidence: 0.8)
+    }
+
+    func testReviewCollapsesSuccessiveExtensionsAndKeepsWholeSpanHeartRate() {
+        let candidates = [nap(1_000, 5_800), nap(1_000, 4_780), nap(1_000, 3_760), nap(1_000, 2_800)]
+        XCTAssertEqual(NapDetector.reconcileReview(Array(candidates.reversed()), dismissedIds: [], recordedSleep: []),
+                       [candidates[0]])
+    }
+
+    func testReviewMergesAcrossFiveMinuteGapsAndKeepsDistinctNaps() {
+        let candidates = [nap(1_000, 2_200), nap(4_000, 5_000), nap(2_500, 3_700), nap(5_301, 6_000)]
+        XCTAssertEqual(NapDetector.reconcileReview(candidates, dismissedIds: [], recordedSleep: []),
+                       [nap(5_301, 6_000), nap(1_000, 5_000, hr: nil)])
+    }
+
+    func testReviewClearsSleepOverlapsAndDismissedExtensions() {
+        let candidates = [nap(1_000, 2_200), nap(2_400, 3_000), nap(6_000, 7_500), nap(9_000, 10_000)]
+        let sleep: [NapDetector.ReviewSpan] = [.init(start: 2_200, end: 2_400), .init(start: 9_950, end: 12_000)]
+        XCTAssertEqual(NapDetector.reconcileReview(candidates, dismissedIds: ["6000|7000"], recordedSleep: sleep),
+                       [nap(2_400, 3_000), nap(1_000, 2_200)])
+    }
+
     private let on = NapDetector.Config(enabled: true)
 
     /// A still wrist every 30 s for `minutes`, starting at `t0`.

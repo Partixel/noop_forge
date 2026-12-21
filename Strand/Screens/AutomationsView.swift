@@ -49,6 +49,7 @@ struct AutomationsView: View {
     /// What the last answer to a found nap came to when it was not simply kept: already stored, not a valid
     /// window, or a write the store refused. The same sentences "Add a sleep" says for the same outcomes.
     @State private var napReviewNote: String?
+    @State private var keepingNap = false
     @AppStorage(FertileReminder.enabledKey) private var fertileReminder = false
     @AppStorage(FertileReminder.discreetKey) private var fertileDiscreet = true
     /// Inactivity reminder (#419) — UI-local store, persisted in UserDefaults. The buzz itself fires
@@ -622,7 +623,10 @@ struct AutomationsView: View {
                 }
             }
         }
-        .onAppear { pendingNaps = NapReviewStore.pending() }
+        .task(id: [repo.dataRevisions[.sleep], repo.sleepPresentationRevision]) { await refreshNapReview() }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            pendingNaps = NapReviewStore.pending()
+        }
     }
 
     @ViewBuilder
@@ -650,11 +654,24 @@ struct AutomationsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @discardableResult
+    private func refreshNapReview() async -> Bool {
+        let now = Int(Date().timeIntervalSince1970)
+        guard let sleep = await repo.napReviewSleep(now: now) else { return false }
+        pendingNaps = NapReviewStore.reconcile(recordedSleep: sleep, now: now)
+        return true
+    }
+
     /// Keeping a found nap goes through the same gate and the same write as "Add a sleep": a nap that lies
     /// over a sleep already stored is not written again (the detector looks at motion and heart rate, not at
     /// what the sleep pass already found, so this is where the duplicate is caught), and a write the store
     /// refused leaves the question where it was instead of dropping it unanswered.
-    private func keep(_ nap: PendingNap) async {
+    private func keep(_ requested: PendingNap) async {
+        guard !keepingNap, let span = NapDetector.ReviewSpan(requested.id) else { return }
+        keepingNap = true
+        defer { keepingNap = false }
+        guard await refreshNapReview(), let nap = pendingNaps.first(where: { $0.candidate.reviewSpan.overlaps(span) })
+        else { return }
         switch await model.repo.manualSleepPreflight(startTs: nap.start, endTs: nap.end) {
         case .invalidWindow:
             pendingNaps = NapReviewStore.remove(id: nap.id)
@@ -668,6 +685,7 @@ struct AutomationsView: View {
                                                               repo: model.repo, appModel: model)
             if outcome == .success {
                 pendingNaps = NapReviewStore.remove(id: nap.id)
+                await refreshNapReview()
                 napReviewNote = nil
             } else {
                 napReviewNote = String(localized: "Adding this sleep failed. Nothing was changed; try again.")
