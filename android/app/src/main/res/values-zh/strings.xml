@@ -9196,4 +9196,5 @@ NOOP 不设定固定阈值，而是从你自己的序列中读取该部位连续
     <string name="fast_target_length">目标禁食时长</string>
     <string name="fast_next">下次禁食</string>
     <string name="fast_overdue">已超时</string>
+    <string name="fast_auto_start">自动开始禁食</string>
 </resources>

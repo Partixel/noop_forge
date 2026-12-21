@@ -19,6 +19,7 @@ final class ForgeFastingModel: ObservableObject {
     @Published private(set) var ended: [FastingTimer.Line] = []
     @Published private(set) var defaultTargetMinutes = FastingTimer.Automation().targetMinutes
     @Published private(set) var reminder: Int?
+    @Published private(set) var autoStart: Int?
     /// A meal was logged during the running fast and its one question waits.
     @Published var asksToEnd = false
     /// Ended fasts whose delete waits on the undo bar.
@@ -40,7 +41,8 @@ final class ForgeFastingModel: ObservableObject {
     private func read(_ store: WhoopStore) async {
         let now = Date()
         scheduledStart?.cancel()
-        if let due = try? await FastingTimer.refresh(store: store, now: Int(now.timeIntervalSince1970)) {
+        autoStart = try? await FastingTimer.refresh(store: store, now: Int(now.timeIntervalSince1970))
+        if let due = autoStart {
             scheduledStart = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(max(0, Double(due) - Date().timeIntervalSince1970)))
                 guard !Task.isCancelled else { return }

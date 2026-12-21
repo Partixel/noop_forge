@@ -9465,4 +9465,5 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="fast_target_length">Docelowy czas postu</string>
     <string name="fast_next">Następny post</string>
     <string name="fast_overdue">Po terminie</string>
+    <string name="fast_auto_start">Automatyczne rozpoczęcie postu</string>
 </resources>

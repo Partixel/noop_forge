@@ -9316,4 +9316,5 @@ Jede Reihe als Veränderung gegenüber ihrer eigenen ersten Messung zu zeichnen 
     <string name="fast_target_length">Zieldauer des Fastens</string>
     <string name="fast_next">Nächstes Fasten</string>
     <string name="fast_overdue">Überfällig</string>
+    <string name="fast_auto_start">Automatischer Fastenbeginn</string>
 </resources>

@@ -9393,4 +9393,5 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="fast_target_length">Durée de jeûne visée</string>
     <string name="fast_next">Prochain jeûne</string>
     <string name="fast_overdue">En retard</string>
+    <string name="fast_auto_start">Début automatique du jeûne</string>
 </resources>

@@ -9362,4 +9362,5 @@ Tracciare ogni serie come variazione rispetto alla propria prima misurazione le 
     <string name="fast_target_length">Durata prevista del digiuno</string>
     <string name="fast_next">Prossimo digiuno</string>
     <string name="fast_overdue">In ritardo</string>
+    <string name="fast_auto_start">Avvio automatico del digiuno</string>
 </resources>

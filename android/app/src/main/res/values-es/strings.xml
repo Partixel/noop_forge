@@ -9394,4 +9394,5 @@ Trazar cada serie como cambio respecto a su propia primera medición los pone en
     <string name="fast_target_length">Duración objetivo del ayuno</string>
     <string name="fast_next">Próximo ayuno</string>
     <string name="fast_overdue">Atrasado</string>
+    <string name="fast_auto_start">Inicio automático del ayuno</string>
 </resources>

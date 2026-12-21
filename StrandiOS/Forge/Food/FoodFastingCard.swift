@@ -31,16 +31,20 @@ struct FoodFastingCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: ForgeRadius.inner, style: .continuous))
                 }
                 idleView
-                if let reminder = fasting.reminder {
+                if let deadline = fasting.autoStart ?? fasting.reminder {
                     TimelineView(.periodic(from: .now, by: 1)) { tick in
                         HStack {
-                            Text("Next fast")
+                            if fasting.autoStart != nil {
+                                Text("Fast auto-start")
+                            } else {
+                                Text("Next fast")
+                            }
                             Spacer()
-                            let seconds = reminder - Int(tick.date.timeIntervalSince1970)
-                            if seconds < 0 {
+                            let seconds = deadline - Int(tick.date.timeIntervalSince1970)
+                            if seconds < 0 && fasting.autoStart == nil {
                                 Text("Overdue")
                             } else {
-                                Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .hourMinuteSecond)))
+                                Text(verbatim: Duration.seconds(max(0, seconds)).formatted(.time(pattern: .hourMinuteSecond)))
                                     .monospacedDigit()
                             }
                         }

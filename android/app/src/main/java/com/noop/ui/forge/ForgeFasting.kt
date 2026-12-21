@@ -117,7 +117,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
                         act { CoreFasting.start(context, target) }
                     }
                 }
-                s.reminder?.let { NextFastCountdown(it) }
+                (s.due ?: s.reminder)?.let { NextFastCountdown(it, automatic = s.due != null) }
             } else {
                 FastingRunning(running, s.choicesHours, onEnd = { act { CoreFasting.stop(context) } },
                                onLength = { minutes -> act { CoreFasting.setTarget(context, minutes) } })
@@ -145,7 +145,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, pageRevision: Int) {
 }
 
 @Composable
-private fun NextFastCountdown(reminder: Long) {
+private fun NextFastCountdown(reminder: Long, automatic: Boolean) {
     var remaining by remember(reminder) { mutableLongStateOf(reminder - System.currentTimeMillis() / 1000) }
     LaunchedEffect(reminder) {
         while (remaining >= 0) {
@@ -154,8 +154,9 @@ private fun NextFastCountdown(reminder: Long) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.fast_next), Modifier.weight(1f), style = Forge.type.footnote, color = Forge.colors.textSecondary)
-        Text(if (remaining < 0) stringResource(R.string.fast_overdue) else clockDuration(remaining),
+        Text(stringResource(if (automatic) R.string.fast_auto_start else R.string.fast_next),
+             Modifier.weight(1f), style = Forge.type.footnote, color = Forge.colors.textSecondary)
+        Text(if (remaining < 0 && !automatic) stringResource(R.string.fast_overdue) else clockDuration(remaining),
              style = Forge.type.captionNumber, color = Forge.colors.text)
     }
 }
