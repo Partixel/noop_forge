@@ -628,6 +628,15 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                 })
         val fasting = if (history) null else rememberFastingDay(day.toString(), revision)
         val runningToday = day == knownToday && fasting?.running != null
+        val hasFavourites = keptMeals.isNotEmpty() || favouriteFoods.isNotEmpty()
+        var scrollToRunning by remember(day, history) { mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(scrollToRunning, runningToday) {
+            val requested = scrollToRunning ?: return@LaunchedEffect
+            if (requested != runningToday) return@LaunchedEffect
+            // Header, day hero, day details and optional favourites precede the idle card.
+            dayScroll.animateScrollToItem(if (runningToday) 1 else if (hasFavourites) 4 else 3)
+            scrollToRunning = null
+        }
         // Lazy (2026-12-19), as the iPhone's page: a scrolling Column composed every card at once, below the fold
         // included. The top item carries the header and the plate, taller than the picture, so the picture follows
         // the scroll exactly while it can be seen.
@@ -665,10 +674,15 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                                 day = LocalDate.parse(it); history = false
                             }
                         }
-                    } else {
-                        if (runningToday) FoodFastingCard(undo, requireNotNull(fasting), today = true)
-                        FoodHero(day, summary?.totals ?: emptyMap(), goals, burnedByDay[day.toString()], onDay = { day = it })
                     }
+                }
+            }
+            if (!history) {
+                if (runningToday) item(key = "day.fasting.running") {
+                    FoodFastingCard(undo, requireNotNull(fasting), today = true, scope = scope) { scrollToRunning = it }
+                }
+                item(key = "day.hero") {
+                    FoodHero(day, summary?.totals ?: emptyMap(), goals, burnedByDay[day.toString()], onDay = { day = it })
                 }
             }
             val s = summary
@@ -715,7 +729,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         summary?.otherKcal?.let { kcal -> FoodOtherIntakeNote(kcal, summary?.otherSource ?: "") }
                     }
                 }
-                if (keptMeals.isNotEmpty() || favouriteFoods.isNotEmpty()) item(key = "day.favourites") {
+                if (hasFavourites) item(key = "day.favourites") {
                     Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.gap)) {
                         FoodSectionHeader(stringResource(R.string.food_favourites))
                         FoodFavouritesBar(keptMeals, favouriteFoods, favouriteMotifs, onLogMeal = { kept ->
@@ -755,7 +769,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                     item(key = "day.fasting") {
                         Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.gap)) {
                             FoodSectionHeader(stringResource(R.string.w23_fasting))
-                            FoodFastingCard(undo, fasting, today = day == knownToday)
+                            FoodFastingCard(undo, fasting, today = day == knownToday, scope = scope) { scrollToRunning = it }
                         }
                     }
                 }

@@ -13,6 +13,7 @@ struct FoodFastingCard: View {
     let undo: ForgeUndoQueue
     let today: Bool
     let lines: [FastingTimer.Line]
+    let onManualChange: (Bool) -> Void
     @State private var editing: FastingTimer.Line?
     @EnvironmentObject private var repo: Repository
     /// An override for one manual fast, including an explicit choice of no target.
@@ -76,7 +77,10 @@ struct FoodFastingCard: View {
             Spacer(minLength: 8)
             ForgeChip(title: String(localized: "Start"), systemImage: "play.fill", prominent: true,
                       tint: ForgeColor.nutritionInk) {
-                Task { await fasting.start(targetMinutes: chosenTarget, repo: repo) }
+                Task {
+                    await fasting.start(targetMinutes: chosenTarget, repo: repo)
+                    if fasting.running != nil { onManualChange(true) }
+                }
             }
         }
     }
@@ -96,7 +100,10 @@ struct FoodFastingCard: View {
                 Spacer(minLength: 8)
                 ForgeChip(title: String(localized: "End fast"), systemImage: "stop.fill", prominent: true,
                       tint: ForgeColor.nutritionInk) {
-                    Task { await fasting.stop(repo: repo) }
+                    Task {
+                        await fasting.stop(repo: repo)
+                        if fasting.running == nil { onManualChange(false) }
+                    }
                 }
             }
             HStack(spacing: 8) {

@@ -24,6 +24,7 @@ struct ForgeFoodView: View {
     /// day it already read at once; a page pushed from elsewhere reads its own.
     @State private var model: ForgeFoodModel
     @ObservedObject private var fasting = ForgeFastingModel.shared
+    @State private var scrollToRunningFast: Bool?
     @State private var fastDay = ""
     @State private var fasts: [FastingTimer.Line] = []
 
@@ -80,6 +81,22 @@ struct ForgeFoodView: View {
     @State private var mealEditor: FoodMealEditor.Target?
 
     var body: some View {
+        ScrollViewReader { proxy in
+            nutritionScroll
+                .task(id: scrollToRunningFast) {
+                    guard let running = scrollToRunningFast else { return }
+                    await Task.yield()
+                    guard !Task.isCancelled, model.isToday, section == .day else {
+                        if !Task.isCancelled { scrollToRunningFast = nil }
+                        return
+                    }
+                    withAnimation(.smooth) { proxy.scrollTo(running ? "fast.running" : "fast.idle", anchor: .top) }
+                    scrollToRunningFast = nil
+                }
+        }
+    }
+
+    private var nutritionScroll: some View {
         ScrollView {
             // Lazy: the page built every section at once, below the fold included, and its first opening was
             // the longest hang left in the iPhone trace of 2026-12-19 (1.1 s).
@@ -225,7 +242,8 @@ struct ForgeFoodView: View {
         let active = model.isToday && fasting.running != nil
         let lines = fastDay == model.day ? fasts.filter { !fasting.hidden.contains($0.id) } : []
         if active {
-            FoodFastingCard(fasting: fasting, undo: model.undo, today: true, lines: lines)
+            FoodFastingCard(fasting: fasting, undo: model.undo, today: true, lines: lines) { scrollToRunningFast = $0 }
+                .id("fast.running")
         }
         hero
         if model.dayNote != nil { FoodNoteLine(day: model.dayNote, open: openScore) }
@@ -257,7 +275,8 @@ struct ForgeFoodView: View {
         if !active && (model.isToday || !lines.isEmpty) {
             FoodSectionHeader(title: String(localized: "Fasting"))
                 .padding(.top, 16)
-            FoodFastingCard(fasting: fasting, undo: model.undo, today: model.isToday, lines: lines)
+            FoodFastingCard(fasting: fasting, undo: model.undo, today: model.isToday, lines: lines) { scrollToRunningFast = $0 }
+                .id("fast.idle")
         }
         FoodSectionHeader(title: String(localized: "Meals"))
             .padding(.top, 16)

@@ -95,9 +95,9 @@ internal fun rememberFastingDay(day: String, pageRevision: Int): CoreFasting.Sta
 }
 
 @Composable
-internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: Boolean) {
+internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: Boolean,
+                             scope: kotlinx.coroutines.CoroutineScope, onManualChange: (Boolean) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var hidden by remember { mutableStateOf(emptySet<String>()) }
     var editing by remember { mutableStateOf<CoreFasting.Line?>(null) }
     fun act(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() } }
@@ -119,12 +119,20 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                     }
                     FastingPill(stringResource(R.string.w23_start), Icons.Rounded.PlayArrow) {
                         val target = picked
-                        act { CoreFasting.start(context, target) }
+                        scope.launch {
+                            val started = withContext(Dispatchers.IO) { CoreFasting.start(context, target) }
+                            if (started != null) onManualChange(true)
+                        }
                     }
                 }
                 (s.due ?: s.reminder)?.let { NextFastCountdown(it, automatic = s.due != null) }
             } else if (today && running != null) {
-                FastingRunning(running, s.choicesHours, onEnd = { act { CoreFasting.stop(context) } },
+                FastingRunning(running, s.choicesHours, onEnd = {
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { CoreFasting.stop(context) }
+                        if (result == "kept" || result == "dropped") onManualChange(false)
+                    }
+                },
                                onLength = { minutes -> act { CoreFasting.setTarget(context, minutes) } })
             }
             s.ended.filter { it.id !in hidden }.forEachIndexed { index, line ->
