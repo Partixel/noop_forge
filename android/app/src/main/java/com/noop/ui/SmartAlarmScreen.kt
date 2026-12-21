@@ -85,6 +85,8 @@ fun SmartAlarmScreen(vm: AppViewModel) {
     // it in Settings and come back — there's no result callback for this special-access permission.
     var canSchedule by remember { mutableStateOf(vm.canScheduleExactAlarms()) }
 
+    val nowMs by rememberAlarmClock()
+
     // PERF (#707): lazy scaffold — each of the four cards is one `item { }` (all unconditional). Order +
     // spacing unchanged (LazyColumn reproduces the eager `spacedBy(20.dp)`); only on-screen cards compose +
     // are accessibility-walked.
@@ -96,7 +98,7 @@ fun SmartAlarmScreen(vm: AppViewModel) {
     ) {
         // iOS `windowHero`: the next strap wake as large as it can be, how long until it goes off and the
         // evening nudge under it.
-        item { NextWakeHero(vm) }
+        item { NextWakeHero(vm, nowMs) }
 
         // The guaranteed-wake card always shows so the safety promise is the first thing read.
         item {
@@ -104,14 +106,6 @@ fun SmartAlarmScreen(vm: AppViewModel) {
             // wake times it has to show the NEXT one rather than the default — on a day whose time was
             // moved, the default is simply the wrong number, and this card is the one thing on the screen
             // that makes a promise. Falls back to the default when no day is reachable.
-            // Ticks once a minute so the countdown cannot freeze at whatever it read when the screen
-            // opened, which is the one failure mode a countdown has. Only this card recomposes.
-            val nowMs by produceState(initialValue = System.currentTimeMillis()) {
-                while (true) {
-                    value = System.currentTimeMillis()
-                    kotlinx.coroutines.delay(60_000L)
-                }
-            }
             // `nowMs` is a remember KEY, not just an argument to the countdown below: this card's window
             // figures and its countdown must resolve from ONE clock. Keyed only on the settings, these
             // stayed pinned to the instant the screen opened while the countdown moved with the tick, so
@@ -265,14 +259,11 @@ fun SmartAlarmScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun alarmClockMillis(): Long {
-    val now by produceState(initialValue = System.currentTimeMillis()) {
-        while (true) {
-            value = System.currentTimeMillis()
-            kotlinx.coroutines.delay(60_000L - value % 60_000L)
-        }
+private fun rememberAlarmClock() = produceState(initialValue = System.currentTimeMillis()) {
+    while (true) {
+        value = System.currentTimeMillis()
+        kotlinx.coroutines.delay(60_000L - value % 60_000L)
     }
-    return now
 }
 
 @Composable
@@ -291,7 +282,7 @@ private fun nextStrapWake(vm: AppViewModel, nowMs: Long): Long? {
 
 @Composable
 internal fun NextAlarmReadout(vm: AppViewModel) {
-    val nowMs = alarmClockMillis()
+    val nowMs by rememberAlarmClock()
     val context = LocalContext.current
     val store = remember(context) { com.noop.alarm.SmartAlarmStore.from(context) }
     val phoneMs = store.scheduledDeadlineMs.takeIf { store.enabled && it > nowMs && vm.canScheduleExactAlarms() }
@@ -346,11 +337,10 @@ private fun alarmDayLabel(day: java.time.LocalDate, today: java.time.LocalDate):
  * figures cannot disagree with what the strap was sent.
  */
 @Composable
-private fun NextWakeHero(vm: AppViewModel) {
+private fun NextWakeHero(vm: AppViewModel, nowMs: Long) {
     val usualWake by vm.phoneAlarmTargetMinutes.collectAsStateWithLifecycle()
     val windDownOn by vm.windDownEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val nowMs = alarmClockMillis()
     val nextEpochSec = nextStrapWake(vm, nowMs)
     val next = nextEpochSec?.let { java.util.Calendar.getInstance().apply { timeInMillis = it * 1000L } }
     // Without an armed strap alarm the figure is the usual wake and says so: a time beside no countdown must not

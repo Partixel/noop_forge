@@ -123,7 +123,8 @@ class AlarmCountdownTest {
             "the hero needs a minute ticker feeding the countdown",
             src.contains("produceState(initialValue = System.currentTimeMillis())"),
         )
-        assertTrue("the tick interval must be a minute", src.contains("delay(60_000L)"))
+        assertTrue("tick at the next minute boundary", src.contains("delay(60_000L - value % 60_000L)"))
+        assertTrue("the strap hero must use the screen clock", src.contains("NextWakeHero(vm, nowMs)"))
     }
 
     /**
