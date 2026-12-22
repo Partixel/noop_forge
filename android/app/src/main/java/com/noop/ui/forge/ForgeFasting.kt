@@ -107,9 +107,9 @@ private suspend fun <T> updateFast(context: Context, change: () -> T): T = withC
 @Composable
 internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: Boolean,
                              scope: kotlinx.coroutines.CoroutineScope, cardOffset: () -> Int,
+                             setFastHidden: (String, Boolean) -> Unit,
                              onManualChange: (Pair<Boolean, Int>) -> Unit) {
     val context = LocalContext.current
-    var hidden by remember { mutableStateOf(emptySet<String>()) }
     var editing by remember { mutableStateOf<FastEdit?>(null) }
 
     ForgeCard(Modifier.fillMaxWidth()) {
@@ -117,7 +117,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
             val running = s.running
             if (today && running == null) {
                 // A strip, not the page's largest picture: the timer is idle (unslop round, 2026-12-19, as iOS).
-                if (s.ended.none { it.id !in hidden }) ForgePagePhoto(R.drawable.fasting_hero, height = 96.dp)
+                if (s.ended.isEmpty()) ForgePagePhoto(R.drawable.fasting_hero, height = 96.dp)
                 var picked by remember(s.defaultTargetMinutes) { mutableStateOf<Int?>(s.defaultTargetMinutes) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FastingIcon()
@@ -155,16 +155,16 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                     scope.launch { updateFast(context) { CoreFasting.setTarget(context, minutes) } }
                 })
             }
-            s.ended.filter { it.id !in hidden }.forEachIndexed { index, line ->
+            s.ended.forEachIndexed { index, line ->
                 if (today || index > 0) HorizontalDivider(color = Forge.colors.divider, thickness = 0.5.dp)
                 FastingEndedRow(line, onEdit = { editing = FastEdit(line.id, line.startTs, line.endTs) }) {
-                    hidden = hidden + line.id
+                    setFastHidden(line.id, true)
                     undo.offer(context.getString(R.string.w23_deleted_fast, line.durationText),
                                failure = context.getString(R.string.w23_not_deleted_fast),
-                               undo = { hidden = hidden - line.id },
+                               undo = { setFastHidden(line.id, false) },
                                commit = {
                                    val removed = updateFast(context) { CoreFasting.delete(context, line.id) }
-                                   hidden = hidden - line.id
+                                   if (!removed) setFastHidden(line.id, false)
                                    removed
                                })
                 }

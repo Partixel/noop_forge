@@ -182,6 +182,10 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
     var pinned by remember { mutableStateOf(foodPinned(context)) }
     var burnedByDay by remember { mutableStateOf(ForgeTabCache.get<Map<String, Double>>("food.burnedByDay") ?: emptyMap()) }
     var revision by remember { mutableIntStateOf(0) }
+    var hiddenFasts by remember { mutableStateOf(emptySet<String>()) }
+    fun setFastHidden(id: String, hidden: Boolean) {
+        hiddenFasts = if (hidden) hiddenFasts + id else hiddenFasts - id
+    }
     // The first-visit setup (owner, 2026-11-09) comes first; a request to add (Today's Log sheet, the Health & body
     // card) is kept and opens the add page once the setup closes.
     var setup by remember { mutableStateOf(foodSetupNeeded(context)) }
@@ -626,7 +630,9 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         0.7f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f), 0.92f to androidx.compose.ui.graphics.Color.Transparent),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 })
-        val fasting = if (history) null else rememberFastingDay(day.toString(), revision)
+        val fasting = if (history) null else rememberFastingDay(day.toString(), revision)?.let { state ->
+            if (hiddenFasts.isEmpty()) state else state.copy(ended = state.ended.filterNot { it.id in hiddenFasts })
+        }
         val runningToday = day == knownToday && fasting?.running != null
         val hasFavourites = keptMeals.isNotEmpty() || favouriteFoods.isNotEmpty()
         var fastScroll by remember(day, history) { mutableStateOf<Pair<Boolean, Int>?>(null) }
@@ -683,7 +689,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
             if (!history) {
                 if (runningToday) item(key = fastKey) {
                     FoodFastingCard(undo, requireNotNull(fasting), today = true, scope = scope,
-                                    cardOffset = ::fastOffset) { fastScroll = it }
+                                    cardOffset = ::fastOffset, setFastHidden = ::setFastHidden) { fastScroll = it }
                 }
                 item(key = "day.hero") {
                     FoodHero(day, summary?.totals ?: emptyMap(), goals, burnedByDay[day.toString()], onDay = { day = it })
@@ -773,7 +779,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                     item(key = "day.fasting.header") { FoodSectionHeader(stringResource(R.string.w23_fasting)) }
                     item(key = fastKey) {
                         FoodFastingCard(undo, fasting, today = day == knownToday, scope = scope,
-                                        cardOffset = ::fastOffset) { fastScroll = it }
+                                        cardOffset = ::fastOffset, setFastHidden = ::setFastHidden) { fastScroll = it }
                     }
                 }
                 item(key = "day.mealsHeader") {
