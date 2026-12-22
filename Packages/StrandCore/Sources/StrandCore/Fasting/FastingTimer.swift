@@ -134,7 +134,7 @@ public enum FastingTimer {
         public var afterDinner = false
         public var delayMinutes = 15
         public var beforeBed = false
-        public var leadMinutes = 60
+        public var leadMinutes = 240
         public var endWithFood = false
 
         public init() {}
