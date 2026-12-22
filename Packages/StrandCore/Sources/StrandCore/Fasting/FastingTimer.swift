@@ -235,15 +235,14 @@ public enum FastingTimer {
     private static func resolve(store: WhoopStore, now: Int, calendar: Calendar = .current,
                                 retry: Bool = true, bedtime: () async -> Int? = { nil }) async throws
         -> (running: FastingWindow?, settings: Automation, due: Int?) {
-        let zones = try await store.sleepZones()
-        let values = try await store.fastingSettings()
+        let (values, zones) = try await store.fastingSchedule()
         let settings = Automation(values)
         if let running = try await store.runningFast(),
            let active = try await resolveTarget(running, autoEnd: settings.autoEnd, store: store, now: now) {
             return (active, settings, nil)
         }
-        let observedZone = SleepZones.read(zones).changes.last?.zone
-        let beforeBed = settings.beforeBed && (observedZone == nil || observedZone == calendar.timeZone)
+        let observedZone = SleepZones.read(zones).changes.last?.zone ?? calendar.timeZone
+        let beforeBed = settings.beforeBed && observedZone == calendar.timeZone
         var bed = beforeBed ? Int(values["fasting.bedDue"] ?? 0) : 0
         if beforeBed, bed == 0,
            let minute = await bedtime(),

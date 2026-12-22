@@ -71,10 +71,21 @@ extension WhoopStore {
 
     /// Read the controls and pending start from a single snapshot.
     public func fastingSettings() throws -> [String: Double] {
+        try syncRead { db in try Self.fastingSettings(db) }
+    }
+
+    /// The zone history and deadline must come from the same snapshot.
+    public func fastingSchedule() throws -> (settings: [String: Double], zones: String?) {
         try syncRead { db in
-            let rows = try Row.fetchAll(db, sql: "SELECT key, value FROM coreSetting WHERE key GLOB 'fasting.*'")
-            return Dictionary(uniqueKeysWithValues: rows.map { ($0["key"] as String, $0["value"] as Double) })
+            let settings = try Self.fastingSettings(db)
+            let zones = settings["fasting.beforeBed"] == 1 ? try Self.sleepZones(db) : nil
+            return (settings, zones)
         }
+    }
+
+    private static func fastingSettings(_ db: Database) throws -> [String: Double] {
+        let rows = try Row.fetchAll(db, sql: "SELECT key, value FROM coreSetting WHERE key GLOB 'fasting.*'")
+        return Dictionary(uniqueKeysWithValues: rows.map { ($0["key"] as String, $0["value"] as Double) })
     }
 
     /// Save a delay change and its revised deadline together.

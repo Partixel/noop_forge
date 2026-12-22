@@ -61,9 +61,10 @@ public enum SleepWindowRead {
         let from = now - (UsualSleepWindow.nightsConsidered + 2) * 86_400
         let nights = await EnergyModelRefresh.sleepIntervals(reader: reader, from: from, to: now)
         let history = SleepZones.read(try? await reader.store.sleepZones())
+        let zoneAt: ((Int) -> TimeZone)? = history.changes.isEmpty ? nil
+            : { history.zone(at: $0, fallback: calendar.timeZone) }
         return SleepWindow.resolve(nights: nights, now: now, alarmWakeMinute: alarmWakeMinute,
-                                   sleepNeedMinutes: sleepNeedMinutes, calendar: calendar,
-                                   zoneAt: { history.zone(at: $0, fallback: calendar.timeZone) })
+                                   sleepNeedMinutes: sleepNeedMinutes, calendar: calendar, zoneAt: zoneAt)
     }
 }
 
