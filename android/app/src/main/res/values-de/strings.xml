@@ -9318,4 +9318,5 @@ Jede Reihe als Veränderung gegenüber ihrer eigenen ersten Messung zu zeichnen 
     <string name="fast_overdue">Überfällig</string>
     <string name="fast_auto_start">Automatischer Fastenbeginn</string>
     <string name="fast_edit_error">Prüfe die Zeiten. Fastenperioden müssen mindestens eine Minute dauern, spätestens jetzt enden und dürfen sich nicht überschneiden.</string>
+    <string name="fast_started">Fasten begonnen</string>
 </resources>

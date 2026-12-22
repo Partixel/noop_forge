@@ -2182,13 +2182,11 @@ struct ForgeTodayView: View {
         .buttonStyle(LiquidPressStyle())
     }
 
-    /// An ended fast as one line, "Fasted 16 h 10", from its start to its end; a tap opens the Nutrition page, where
-    /// the timer runs and a fast is deleted.
+    /// Each endpoint opens Nutrition, where the underlying fast can be edited.
     private func fastCard(_ entry: ForgeTimeline.Entry) -> some View {
-        let start = entry.date.addingTimeInterval(-(entry.value ?? 0) * 60)
+        let title = entry.value == nil ? String(localized: "Fast started") : String(localized: "Fasted \(entry.title)")
         return NavigationLink(value: ForgeRoute.food) {
-            factRow(symbol: "timer", tint: ForgeColor.food, title: String(localized: "Fasted \(entry.title)"),
-                    detail: "\(Self.timeText(start)) – \(Self.timeText(entry.date))", time: time(entry),
+            factRow(symbol: "timer", tint: ForgeColor.food, title: title, detail: "", time: time(entry),
                     value: nil, unit: "")
                 .forgeEventTile()
         }

@@ -9395,4 +9395,5 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="fast_overdue">En retard</string>
     <string name="fast_auto_start">Début automatique du jeûne</string>
     <string name="fast_edit_error">Vérifiez les horaires. Les jeûnes doivent durer au moins une minute, être terminés et ne pas se chevaucher.</string>
+    <string name="fast_started">Jeûne commencé</string>
 </resources>

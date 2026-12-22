@@ -109,8 +109,8 @@ internal object TodayTimeline {
         /** A weigh-in that records its time (only those reach the rail, as on iOS), with the 30-day change. */
         data class Weight(override val endTs: Long, val kg: Double, val change30: Double?) : Entry
 
-        /** An ended fast of the fasting timer at the moment it ended: one line, "Fasted 16 h 10" (iOS `.fast`). */
-        data class Fast(override val endTs: Long, val line: com.noop.core.CoreFasting.Line) : Entry
+        /** A start or end event for a completed fast. */
+        data class Fast(override val endTs: Long, val line: com.noop.core.CoreFasting.Line, val started: Boolean) : Entry
     }
 
     /** A walk that bundles: a walk from the strap, Health or detection, not one the wearer started or imported (iOS `bundlesAsWalk`). */
@@ -151,7 +151,10 @@ internal object TodayTimeline {
         weighIns.filter { inRange(it.first) }.forEach { (at, kg) -> out += Entry.Weight(at, kg, weightChange30) }
         dayEnd?.takeIf { inRange(it.endTs) }?.let { out += it }
         coachNotes.filter { inRange(it.date) }.forEach { out += Entry.Coach(it.date, it) }
-        fasts.filter { inRange(it.endTs) }.forEach { out += Entry.Fast(it.endTs, it) }
+        fasts.forEach {
+            if (inRange(it.startTs)) out += Entry.Fast(it.startTs, it, started = true)
+            if (inRange(it.endTs)) out += Entry.Fast(it.endTs, it, started = false)
+        }
         nights.filter { inRange(it.endTs) }.forEach { n ->
             val m = n.minutes
             val awake = m?.get("wake") ?: 0.0
@@ -331,8 +334,9 @@ internal fun ForgeTodayTimeline(viewModel: AppViewModel, onSleep: () -> Unit, on
                             ((e.meal.totals["energy_kcal"] ?: 0.0).toInt()).toString(), "kcal")
                 }
                 is TodayTimeline.Entry.Fast -> RailRow(time(context, e.endTs), Forge.colors.food, last, onClick = { onOpen(MoreDest.Food) }) {
-                    FactRow(Icons.Rounded.Timer, Forge.colors.food, stringResource(R.string.w23_fasted, e.line.durationText),
-                            stringResource(R.string.w23_time_range, time(context, e.line.startTs), time(context, e.line.endTs)), null, "")
+                    val title = if (e.started) stringResource(R.string.fast_started)
+                                else stringResource(R.string.w23_fasted, e.line.durationText)
+                    FactRow(Icons.Rounded.Timer, Forge.colors.food, title, "", null, "")
                 }
                 is TodayTimeline.Entry.Ecg -> RailRow(time(context, e.endTs), Forge.colors.accent, last, onClick = { onOpen(MoreDest.Ecg) }) {
                     FactRow(Icons.Rounded.MonitorHeart, Forge.colors.accent, stringResource(R.string.forge_tl_ecg), e.reading.title,

@@ -107,7 +107,7 @@ enum ForgeTimeline {
         let averageHr: Int?
     }
 
-    /// An ended fast of the fasting timer, at the moment it ended: one line, "Fasted 16 h 10" (`FastingTimer.line`).
+    /// A completed fast supplies separate timeline events for its start and end.
     struct Fast: Equatable {
         let id: String
         let start: Date
@@ -314,6 +314,8 @@ enum ForgeTimeline {
                                  value: e.averageHr.map(Double.init), sourceId: e.id))
         }
         for f in input.fasts where f.end <= now {
+            entries.append(Entry(id: "fast-start-\(f.id)", date: f.start, kind: .fast, title: "", detail: "",
+                                 value: nil, sourceId: f.id))
             entries.append(Entry(id: "fast-\(f.id)", date: f.end, kind: .fast, title: f.durationText, detail: "",
                                  value: f.end.timeIntervalSince(f.start) / 60, sourceId: f.id))
         }

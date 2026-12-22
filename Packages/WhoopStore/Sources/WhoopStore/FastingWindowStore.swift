@@ -45,13 +45,14 @@ extension WhoopStore {
         }
     }
 
-    /// Fasts that ended from `from` through `to` (unix seconds), newest first. A running fast is not among them.
-    public func endedFasts(from: Int, to: Int) async throws -> [FastingWindow] {
+    /// Completed fasts with an end (or optionally a start) in the inclusive range, newest end first.
+    public func endedFasts(from: Int, to: Int, includeStarts: Bool = false) async throws -> [FastingWindow] {
         try syncRead { db in
             try Row.fetchAll(db, sql: """
-                SELECT * FROM fastingWindow WHERE endTs IS NOT NULL AND endTs >= ? AND endTs <= ?
+                SELECT * FROM fastingWindow WHERE endTs IS NOT NULL
+                    AND (endTs BETWEEN ? AND ? OR (? AND startTs BETWEEN ? AND ?))
                 ORDER BY endTs DESC
-                """, arguments: [from, to]).map(Self.fastingWindow)
+                """, arguments: [from, to, includeStarts, from, to]).map(Self.fastingWindow)
         }
     }
 

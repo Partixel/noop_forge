@@ -240,13 +240,13 @@ public enum FastingTimer {
 
     // MARK: - Reading back
 
-    /// Overnight fasts belong to the Nutrition day on which they end.
+    /// Completed fasts appear on both their start and end Nutrition days.
     public static func history(store: WhoopStore, day: String) async throws -> [Line] {
         let calendar = Calendar.current
         guard let date = StoreReader.localDay(fromKey: day),
               let from = calendar.date(bySettingHour: LogicalDay.rolloverHour, minute: 0, second: 0, of: date),
               let until = calendar.date(byAdding: .day, value: 1, to: from) else { return [] }
-        return try await store.endedFasts(from: Int(from.timeIntervalSince1970), to: Int(until.timeIntervalSince1970) - 1)
+        return try await store.endedFasts(from: Int(from.timeIntervalSince1970), to: Int(until.timeIntervalSince1970) - 1, includeStarts: true)
             .compactMap(line)
     }
 

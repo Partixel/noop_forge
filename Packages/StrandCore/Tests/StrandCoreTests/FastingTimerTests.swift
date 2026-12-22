@@ -262,7 +262,7 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(question?.mealAt, snack.loggedAt)
     }
 
-    func testHistoryGroupsByEndAndEditingMovesTheSameRecordAcrossRollover() async throws {
+    func testHistoryIncludesBothEndpointsAcrossRollover() async throws {
         let store = try await WhoopStore.inMemory()
         let date = try XCTUnwrap(StoreReader.localDay(fromKey: "2026-01-15"))
         let boundary = Int(date.timeIntervalSince1970) + LogicalDay.rolloverHour * 3600
@@ -274,7 +274,7 @@ final class FastingTimerTests: XCTestCase {
                                                 end: boundary, now: boundary + 600)
         XCTAssertTrue(edited)
         let old = try await FastingTimer.history(store: store, day: "2026-01-14")
-        XCTAssertTrue(old.isEmpty)
+        XCTAssertEqual(old.map(\.id), [fast.id])
         let current = try await FastingTimer.history(store: store, day: "2026-01-15")
         XCTAssertEqual(current.map(\.id), [fast.id])
         XCTAssertEqual(current.first?.seconds, 7200)
