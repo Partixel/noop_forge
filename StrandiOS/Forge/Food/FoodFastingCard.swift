@@ -120,25 +120,29 @@ struct FoodFastingCard: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 icon
-                Text("Fasting since \(start.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale)))")
-                    .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
-                Button { editing = FastEdit(id: fast.id, startTs: fast.startTs, endTs: nil) } label: {
-                    Image(systemName: "pencil")
-                        .font(ForgeFont.caption)
-                        .padding(8)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Edit"))
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    timer.fixedSize(horizontal: true, vertical: false)
-                    endButton.fixedSize(horizontal: true, vertical: false)
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    timer.minimumScaleFactor(0.75)
-                    endButton
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 12) {
+                        Text("Fasting since \(start.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale)))")
+                            .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
+                        Button { editing = FastEdit(id: fast.id, startTs: fast.startTs, endTs: nil) } label: {
+                            Image(systemName: "pencil")
+                                .font(ForgeFont.caption)
+                                .padding(8)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Edit"))
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            timer.fixedSize(horizontal: true, vertical: false)
+                            endButton.fixedSize(horizontal: true, vertical: false)
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            timer.minimumScaleFactor(0.75)
+                            endButton
+                        }
+                    }
                 }
             }
             let endLabel = status.targetEndTs.map { String(localized: "Until \(targetEndText($0))") }

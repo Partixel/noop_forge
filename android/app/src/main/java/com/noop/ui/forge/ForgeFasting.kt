@@ -207,19 +207,23 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
         Row(verticalAlignment = Alignment.CenterVertically) {
             FastingIcon()
             Spacer(Modifier.width(ForgeMetrics.space3))
-            Text(stringResource(R.string.w23_fasting_since, startText),
-                modifier = Modifier.weight(1f, fill = false), style = Forge.type.footnote,
-                color = Forge.colors.textSecondary)
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit),
-                    modifier = Modifier.size(ForgeMetrics.space4), tint = Forge.colors.textSecondary)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.w23_fasting_since, startText),
+                        modifier = Modifier.weight(1f, fill = false), style = Forge.type.footnote,
+                        color = Forge.colors.textSecondary)
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit),
+                            modifier = Modifier.size(ForgeMetrics.space4), tint = Forge.colors.textSecondary)
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ForgeMetrics.space3),
+                    verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space2)) {
+                    Text(clockDuration(elapsed), modifier = Modifier.align(Alignment.CenterVertically),
+                        style = Forge.type.title1, color = Forge.colors.text, maxLines = 1)
+                    FastingPill(stringResource(R.string.w23_end_fast), Icons.Rounded.Stop, onClick = onEnd)
+                }
             }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ForgeMetrics.space3),
-            verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space2)) {
-            Text(clockDuration(elapsed), modifier = Modifier.align(Alignment.CenterVertically),
-                style = Forge.type.title1, color = Forge.colors.text, maxLines = 1)
-            FastingPill(stringResource(R.string.w23_end_fast), Icons.Rounded.Stop, onClick = onEnd)
         }
         val endText = running.targetEndTs?.let { end ->
             val zone = ZoneId.systemDefault()
