@@ -1790,6 +1790,7 @@ private fun FastingSettings() {
         GoalStepper(stringResource(R.string.fast_target_length), stringResource(R.string.w23_hours, hours),
             { save(current.copy(targetHours = hours - 1)) }, { save(current.copy(targetHours = hours + 1)) })
         OngoingFastNotificationRow()
+        RowDivider()
         ForgeToggleRow(stringResource(R.string.fast_after_dinner), null, current.afterDinner, !saving) {
             save(current.copy(afterDinner = it))
         }
@@ -1807,6 +1808,7 @@ private fun FastingSettings() {
                 { save(current.copy(leadMinutes = lead - 15)) }, { save(current.copy(leadMinutes = lead + 15)) })
         }
         FastReminderRows(start = true)
+        RowDivider()
         ForgeToggleRow(stringResource(R.string.fast_end_food), null, current.endWithFood, !saving) {
             save(current.copy(endWithFood = it))
         }
