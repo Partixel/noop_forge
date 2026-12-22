@@ -85,7 +85,9 @@ public enum FastingTimer {
                                  startLead: Int?, endLead: Int?, now: Int) -> [Reminder] {
         var result: [Reminder] = []
         func add(start: Bool, event: Int?, lead: Int?) {
-            guard let event, let lead, lead > 0, event > now else { return }
+            guard let event, let lead, lead >= 0 else { return }
+            // The delivery worker may run just after the event when there is no advance notice.
+            guard event > now || (lead == 0 && now - event <= 30) else { return }
             let fire = event - lead * 60
             if !start, let due, fire <= due { return }
             result.append(Reminder(start: start, event: event, fire: fire))

@@ -142,6 +142,22 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertTrue(FastingTimer.targetHours(defaultMinutes: revised.targetMinutes).contains(17))
     }
 
+    func testZeroLeadRemindersFireAtTheStartAndTargetEnd() {
+        let start = 1_766_000_000
+        let due = start + 900
+        let end = due + 16 * 3600
+        let scheduled = FastingTimer.reminders(running: nil, due: due, next: nil, targetMinutes: 960,
+                                               startLead: 0, endLead: 0, now: start)
+        XCTAssertEqual(scheduled.map(\.fire), [due, end])
+        let running = FastingWindow(startTs: due, targetMinutes: 960, createdTs: due)
+        let delivered = FastingTimer.reminders(running: running, due: nil, next: nil, targetMinutes: 960,
+                                               startLead: nil, endLead: 0, now: end + 1)
+        XCTAssertEqual(delivered.map(\.fire), [end])
+        let expired = FastingTimer.reminders(running: running, due: nil, next: nil, targetMinutes: 960,
+                                             startLead: nil, endLead: 0, now: end + 31)
+        XCTAssertTrue(expired.isEmpty)
+    }
+
     func testRemindersFollowScheduledStartAndManualChanges() async throws {
         let store = try await WhoopStore.inMemory()
         var settings = FastingTimer.Automation()

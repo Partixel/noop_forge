@@ -590,7 +590,7 @@ internal fun FoodReminderRows() {
         var minutes by remember(key) { mutableStateOf(prefs.getInt("$key.minutes", 15)) }
         fun save(on: Boolean, lead: Int) {
             enabled = on
-            minutes = lead.coerceIn(5, 720)
+            minutes = lead.coerceIn(0, 720)
             prefs.edit().putBoolean(key, enabled).putInt("$key.minutes", minutes).apply()
             scope.launch(Dispatchers.IO) { FastingStartWorker.refresh(context) }
         }

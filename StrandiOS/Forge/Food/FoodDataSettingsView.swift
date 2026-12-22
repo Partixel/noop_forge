@@ -192,7 +192,7 @@ private struct FastReminderRows: View {
             if start { Text("Upcoming fast start") } else { Text("Upcoming fast end") }
         }
         if enabled {
-            Stepper(value: $minutes, in: 5...720, step: 5) {
+            Stepper(value: $minutes, in: 0...720, step: 5) {
                 LabeledContent("Notify before") { Text("\(minutes) min") }
             }
             .onChange(of: minutes) { _, _ in Task { await ForgeFastingModel.shared.load(repo: repo) } }

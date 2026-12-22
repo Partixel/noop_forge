@@ -29,7 +29,11 @@ enum FoodReminders {
         let center = UNUserNotificationCenter.current()
         for key in [fastStart, fastEnd] {
             let alert = alerts.first { $0.start == (key == fastStart) }
-            if let scheduled, scheduled.first(where: { $0.start == (key == fastStart) }) == alert { continue }
+            let previous = scheduled?.first { $0.start == (key == fastStart) }
+            if scheduled != nil && previous == alert { continue }
+            // The timer can start while the system is delivering its at-start notification.
+            if alert == nil, let previous, previous.fire == previous.event,
+               Double(previous.fire) <= Date().timeIntervalSince1970 { continue }
             center.removePendingNotificationRequests(withIdentifiers: [key])
             guard let alert else { continue }
             let delay = Double(alert.fire) - Date().timeIntervalSince1970

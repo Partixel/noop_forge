@@ -405,7 +405,12 @@ internal object FastingNotification {
             .setContentText(clockText(reminder.event))
             .setContentIntent(PendingIntent.getActivity(context, id, com.noop.ui.appLaunchIntent(context),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .setAutoCancel(true).setTimeoutAfter((reminder.event * 1000 - System.currentTimeMillis()).coerceAtLeast(1))
+            .setAutoCancel(true)
+            .apply {
+                if (reminder.fire < reminder.event) {
+                    setTimeoutAfter((reminder.event * 1000 - System.currentTimeMillis()).coerceAtLeast(1))
+                }
+            }
             .build()
         com.noop.notif.WristNotifications.post(context, channel, id, notification)
     }

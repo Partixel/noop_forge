@@ -18,9 +18,12 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
         val state = CoreFasting.state(applicationContext) ?: return Result.retry()
         val event = inputData.getLong("event", 0)
         if (event != 0L) {
-            val alert = state.reminders.firstOrNull {
-                it.event == event && it.fire == inputData.getLong("fire", 0) && it.start == inputData.getBoolean("start", false)
-            }
+            val fire = inputData.getLong("fire", 0)
+            val start = inputData.getBoolean("start", false)
+            val alert = state.reminders.firstOrNull { it.event == event && it.fire == fire && it.start == start }
+                ?: CoreFasting.Reminder(true, event, fire).takeIf {
+                    start && fire == event && state.running?.startTs == event && startAtEvent(applicationContext)
+                }
             if (alert != null) {
                 val prefs = com.noop.ui.NoopPrefs.of(applicationContext)
                 val key = if (alert.start) CoreFasting.START else CoreFasting.END
@@ -42,6 +45,12 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
 
     companion object {
         private const val WORK = "fasting.afterDinner"
+
+        private fun startAtEvent(context: Context): Boolean {
+            val prefs = com.noop.ui.NoopPrefs.of(context)
+            val key = CoreFasting.START
+            return prefs.getBoolean(key, false) && prefs.getInt("$key.minutes", 15) == 0
+        }
 
         @Synchronized
         fun refresh(context: Context, notify: Boolean = true) {
@@ -66,6 +75,10 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
             for (start in listOf(true, false)) {
                 val key = if (start) CoreFasting.START else CoreFasting.END
                 val alert = state.reminders.firstOrNull { it.start == start }
+                // A start worker can consume the deadline just before the simultaneous alert worker checks it.
+                val runningStart = state.running?.startTs
+                if (start && alert == null && runningStart != null && startAtEvent(context)
+                    && (tags == null || "$key:$runningStart:$runningStart" in tags)) continue
                 val data = alert?.let { workDataOf("event" to it.event, "fire" to it.fire, "start" to start) }
                 schedule(manager, tags, key, alert?.fire, data ?: Data.EMPTY)
             }
