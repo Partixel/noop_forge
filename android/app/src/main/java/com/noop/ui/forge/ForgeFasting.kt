@@ -132,7 +132,12 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                         }
                     }
                 }
-                (s.due ?: s.reminder)?.let { NextFastCountdown(it, automatic = s.due != null) }
+                val due = s.due
+                if (due != null) {
+                    FastStartRow(stringResource(R.string.fast_auto_start), deadlineText(due))
+                } else {
+                    s.reminder?.let { NextFastCountdown(it) }
+                }
             } else if (today && running != null) {
                 FastingRunning(running, s.choicesHours, onEnd = {
                     val offset = cardOffset()
@@ -172,7 +177,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
 }
 
 @Composable
-private fun NextFastCountdown(reminder: Long, automatic: Boolean) {
+private fun NextFastCountdown(reminder: Long) {
     var remaining by remember(reminder) { mutableLongStateOf(reminder - System.currentTimeMillis() / 1000) }
     LaunchedEffect(reminder) {
         while (remaining >= 0) {
@@ -180,15 +185,19 @@ private fun NextFastCountdown(reminder: Long, automatic: Boolean) {
             remaining = reminder - System.currentTimeMillis() / 1000
         }
     }
+    FastStartRow(stringResource(R.string.fast_next),
+        if (remaining < 0) stringResource(R.string.fast_overdue) else clockDuration(remaining))
+}
+
+@Composable
+private fun FastStartRow(label: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(if (automatic) R.string.fast_auto_start else R.string.fast_next),
-             Modifier.weight(1f), style = Forge.type.footnote, color = Forge.colors.textSecondary)
-        Text(if (remaining < 0 && !automatic) stringResource(R.string.fast_overdue) else clockDuration(remaining),
-             style = Forge.type.captionNumber, color = Forge.colors.text)
+        Text(label, Modifier.weight(1f), style = Forge.type.footnote, color = Forge.colors.textSecondary)
+        Text(value, style = Forge.type.captionNumber, color = Forge.colors.text)
     }
 }
 
-/** The running fast: since when, the time fasted ticking, End, the length and the time left. */
+/** The running fast: since when, the time fasted ticking, End, the length and target end time. */
 @Composable
 private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>, onEnd: () -> Unit, onLength: (Int?) -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
@@ -211,9 +220,8 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
                 if (now >= end) {
                     Text(stringResource(R.string.w23_length_reached), style = Forge.type.footnote, color = Forge.colors.textSecondary)
                 } else {
-                    Text(stringResource(R.string.w23_left), style = Forge.type.footnote, color = Forge.colors.textSecondary)
-                    Spacer(Modifier.width(4.dp))
-                    Text(clockDuration(end - now), style = Forge.type.captionNumber, color = Forge.colors.text)
+                    Text(stringResource(R.string.w23_notif_until, deadlineText(end)),
+                         style = Forge.type.captionNumber, color = Forge.colors.text)
                 }
             }
         }
@@ -347,6 +355,16 @@ private fun hoursText(hours: Int): String = stringResource(R.string.w23_hours, h
 internal fun clockText(epochSeconds: Long): String =
     DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         .format(Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault()))
+
+private fun deadlineText(epochSeconds: Long): String {
+    val at = Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault())
+    val format = if (at.toLocalDate() == java.time.LocalDate.now(at.zone)) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    } else {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+    }
+    return format.format(at)
+}
 
 /** A running clock, "16:05:09", as iOS's `Text(timerInterval:)` draws one. */
 private fun clockDuration(seconds: Long): String {

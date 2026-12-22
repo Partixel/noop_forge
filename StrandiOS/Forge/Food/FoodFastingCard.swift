@@ -34,24 +34,13 @@ struct FoodFastingCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: ForgeRadius.inner, style: .continuous))
                 }
                 idleView
-                if let deadline = fasting.autoStart ?? fasting.reminder {
+                if let due = fasting.autoStart {
+                    startRow("Fast auto-start", value: Text(verbatim: deadlineText(due)))
+                } else if let reminder = fasting.reminder {
                     TimelineView(.periodic(from: .now, by: 1)) { tick in
-                        HStack {
-                            if fasting.autoStart != nil {
-                                Text("Fast auto-start")
-                            } else {
-                                Text("Next fast")
-                            }
-                            Spacer()
-                            let seconds = deadline - Int(tick.date.timeIntervalSince1970)
-                            if seconds < 0 && fasting.autoStart == nil {
-                                Text("Overdue")
-                            } else {
-                                Text(verbatim: Duration.seconds(max(0, seconds)).formatted(.time(pattern: .hourMinuteSecond)))
-                                    .monospacedDigit()
-                            }
-                        }
-                        .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
+                        let seconds = reminder - Int(tick.date.timeIntervalSince1970)
+                        startRow("Next fast", value: seconds < 0 ? Text("Overdue") :
+                            Text(verbatim: Duration.seconds(seconds).formatted(.time(pattern: .hourMinuteSecond))))
                     }
                 }
             }
@@ -65,6 +54,21 @@ struct FoodFastingCard: View {
         .sheet(item: $editing) { FastEditor(line: $0) }
         .onChange(of: fasting.running?.id) { _, _ in nextTarget = nil }
         .onChange(of: fasting.defaultTargetMinutes) { _, _ in nextTarget = nil }
+    }
+
+    private func startRow(_ label: LocalizedStringKey, value: Text) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            value.monospacedDigit()
+        }
+        .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
+    }
+
+    private func deadlineText(_ epochSeconds: Int) -> String {
+        let date = Date(timeIntervalSince1970: Double(epochSeconds))
+        let time = Date.FormatStyle.dateTime.hour().minute().locale(AppLanguage.activeLocale)
+        return date.formatted(Calendar.current.isDateInToday(date) ? time : time.month(.abbreviated).day())
     }
 
     private var chosenTarget: Int? { nextTarget ?? fasting.defaultTargetMinutes }
@@ -115,16 +119,16 @@ struct FoodFastingCard: View {
                     Task { await fasting.setTarget(minutes, repo: repo) }
                 }
                 Spacer(minLength: 8)
-                if let end = status.targetEndTs.map({ Date(timeIntervalSince1970: TimeInterval($0)) }) {
-                    if status.targetReached {
-                        Text("Length reached").font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
-                    } else {
-                        HStack(spacing: 4) {
-                            Text("Left").font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
-                            Text(timerInterval: Date()...end, countsDown: true)
-                                .font(ForgeFont.caption.monospacedDigit()).foregroundStyle(ForgeColor.text)
+                if let end = status.targetEndTs {
+                    let date = Date(timeIntervalSince1970: Double(end))
+                    TimelineView(.explicit([Date.distantPast, date])) { tick in
+                        if tick.date >= date {
+                            Text("Length reached").foregroundStyle(ForgeColor.secondary)
+                        } else {
+                            Text("Until \(deadlineText(end))").monospacedDigit()
                         }
                     }
+                    .font(ForgeFont.caption)
                 }
             }
         }
