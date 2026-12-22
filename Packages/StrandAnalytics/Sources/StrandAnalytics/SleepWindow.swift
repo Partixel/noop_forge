@@ -39,8 +39,8 @@ public struct SleepWindow: Equatable, Sendable, Codable {
     /// alarm's wake time minus the sleep need, else the standard window.
     public static func resolve(nights: [(start: Int, end: Int)], now: Int,
                                alarmWakeMinute: Int? = nil, sleepNeedMinutes: Int? = nil,
-                               calendar: Calendar = .current) -> SleepWindow {
-        if let usual = UsualSleepWindow.measured(nights: nights, endingBy: now, calendar: calendar) {
+                               calendar: Calendar = .current, zoneAt: ((Int) -> TimeZone)? = nil) -> SleepWindow {
+        if let usual = UsualSleepWindow.measured(nights: nights, endingBy: now, calendar: calendar, zoneAt: zoneAt) {
             return SleepWindow(bedtimeMinute: usual.startMinute, wakeMinute: usual.endMinute, source: .measured)
         }
         if let wake = alarmWakeMinute {

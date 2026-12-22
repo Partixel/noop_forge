@@ -48,10 +48,11 @@ enum CoreFasting {
                 }
                 return CoreRead.json(try await FastingTimer.automation(store: store))
             case "fasting.state":
+                let calendar = CoreRhythm.localCalendar(args)
                 let state = try await FastingTimer.state(store: store, now: now,
-                    startLead: int("startLead"), endLead: int("endLead")) {
+                    startLead: int("startLead"), endLead: int("endLead"), calendar: calendar) {
                     await SleepWindowRead.current(reader: reader, now: now, alarmWakeMinute: int("alarmWakeMinute"),
-                                                  sleepNeedMinutes: int("sleepNeedMinutes")).bedtimeMinute
+                                                  sleepNeedMinutes: int("sleepNeedMinutes"), calendar: calendar).bedtimeMinute
                 }
                 let ended: [FastingTimer.Line]
                 if let day = args["day"] as? String {

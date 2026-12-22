@@ -9,6 +9,12 @@ import WhoopStore
 /// is made here. Analysis migration required: no.
 enum CoreRhythm {
 
+    static func localCalendar(_ args: [String: Any]) -> Calendar {
+        var calendar = Calendar.current
+        if let id = args["timeZone"] as? String, let zone = TimeZone(identifier: id) { calendar.timeZone = zone }
+        return calendar
+    }
+
     struct WindowWire: Encodable {
         let bedtime: Int, wake: Int, source: String, morning: Int
         init(_ w: SleepWindow) {
@@ -21,7 +27,7 @@ enum CoreRhythm {
         func now() -> Int { int("at") ?? Int(Date().timeIntervalSince1970) }
         func window() async -> SleepWindow {
             await SleepWindowRead.current(reader: reader, now: now(), alarmWakeMinute: int("alarmWakeMinute"),
-                                          sleepNeedMinutes: int("sleepNeedMinutes"))
+                                          sleepNeedMinutes: int("sleepNeedMinutes"), calendar: localCalendar(args))
         }
         func quiet() -> QuietHours.Settings {
             let start = int("quietStart"), end = int("quietEnd")
@@ -35,6 +41,10 @@ enum CoreRhythm {
         let mode = TrainingNotificationMode.stored(args["mode"] as? String)
 
         switch op {
+        case "notify.observeZone":
+            guard let changed = try? await SleepWindowRead.observeZone(store: reader.store,
+                zone: localCalendar(args).timeZone, now: now()) else { return nil }
+            return CoreRead.json(["changed": changed])
         case "sleep.window":
             return CoreRead.json(WindowWire(await window()))
         case "messages.nightCheck":
@@ -108,7 +118,7 @@ enum CoreRhythm {
             struct Wire: Encodable { let wake: Int? }
             guard let start = int("windowStart") else { return #"{"error":"windowStart"}"# }
             return CoreRead.json(Wire(wake: await QuietWakeRead.confirmedWake(reader: reader, windowStart: start,
-                                                                               now: now())))
+                now: now(), offsetSec: localCalendar(args).timeZone.secondsFromGMT())))
         case "notify.decide":
             // The decision for one notification and, with `record`, the ledger with it noted when it goes out or
             // is held.
@@ -120,7 +130,7 @@ enum CoreRhythm {
                                                              urgent: args["urgent"] as? Bool ?? false)
             var l = ledger()
             let decision = TrainingNotificationPolicy.decide(request, mode: mode, ledger: l, sleep: await window(),
-                                                             quiet: quiet())
+                                                             quiet: quiet(), calendar: localCalendar(args))
             // `settles`: whether a once-a-day notifier may mark the message done (`Decision.settles`).
             struct Wire: Encodable {
                 let decision: String; let until: Int?; let reason: String?; let ledger: String; let settles: Bool

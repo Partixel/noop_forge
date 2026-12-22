@@ -119,11 +119,31 @@ internal object QuietHoursDnd {
         pendingEdit = null
         worker.execute {
             try {
+                updateZone(app)
                 updateRule(app)
             } finally {
                 finished()
             }
         }
+    }
+
+    fun checkZone(context: Context) {
+        val app = context.applicationContext
+        worker.execute {
+            if (updateZone(app)) updateRule(app)
+        }
+    }
+
+    private fun updateZone(context: Context): Boolean {
+        val changed = runCatching { com.noop.core.CoreRhythm.observeZone(context) }.getOrDefault(false)
+        if (!changed) return false
+        WristAlertPolicy.quietWindow(context)
+        try {
+            com.noop.ui.forge.FastingStartWorker.refresh(context)
+        } catch (e: RuntimeException) {
+            android.util.Log.w("QuietHours", "Could not refresh fasting schedule", e)
+        }
+        return true
     }
 
     private fun updateRule(context: Context) {

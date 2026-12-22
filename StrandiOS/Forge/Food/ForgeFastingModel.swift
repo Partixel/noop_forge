@@ -30,6 +30,14 @@ final class ForgeFastingModel: ObservableObject {
 
     private init() {}
 
+    func refreshZone(repo: Repository) async {
+        guard let store = await repo.storeHandle(),
+              (try? await SleepWindowRead.observeZone(store: store, zone: .current,
+                  now: Int(Date().timeIntervalSince1970))) == true else { return }
+        await SleepWindowProvider.refresh(repo: repo)
+        await changed(store)
+    }
+
     func load(repo: Repository) async {
         guard let store = await repo.storeHandle() else { return }
         await read(store)

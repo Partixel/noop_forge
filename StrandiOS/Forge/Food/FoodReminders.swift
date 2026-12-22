@@ -24,29 +24,42 @@ enum FoodReminders {
 
     private static var scheduled: [FastingTimer.Reminder]?
 
+<<<<<<< HEAD
     private static var startCleared = false
 
     static func scheduleFasts(_ reminders: [FastingTimer.Reminder], clearStart: Bool) {
+=======
+    private static var scheduledZone = TimeZone.current
+
+    static func scheduleFasts(_ alerts: [FastingTimer.Reminder], clearStart: Bool) {
+        let zone = TimeZone.current
+        let moved = scheduledZone != zone
+        scheduledZone = zone
+>>>>>>> b33497758 (Keep quiet hours and bedtime fasts on local clocks across travel)
         let center = UNUserNotificationCenter.current()
         if clearStart && !startCleared {
             center.removePendingNotificationRequests(withIdentifiers: [fastStart])
             center.removeDeliveredNotifications(withIdentifiers: [fastStart])
         }
+<<<<<<< HEAD
         startCleared = clearStart
         let alerts = clearStart ? reminders.filter { !$0.start } : reminders
         guard alerts != scheduled else { return }
+=======
+        guard moved || alerts != scheduled else { return }
+>>>>>>> b33497758 (Keep quiet hours and bedtime fasts on local clocks across travel)
         for key in [fastStart, fastEnd] {
             if clearStart && key == fastStart { continue }
             let alert = alerts.first { $0.start == (key == fastStart) }
             let previous = scheduled?.first { $0.start == (key == fastStart) }
-            if scheduled != nil && previous == alert { continue }
+            if !moved, scheduled != nil && previous == alert { continue }
             // The timer can start while the system is delivering its at-start notification.
-            if alert == nil, let previous, previous.fire == previous.event,
+            if !moved, alert == nil, let previous, previous.fire == previous.event,
                Double(previous.fire) <= Date().timeIntervalSince1970 { continue }
             center.removePendingNotificationRequests(withIdentifiers: [key])
             guard let alert else { continue }
             let delay = Double(alert.fire) - Date().timeIntervalSince1970
-            guard delay >= -30 else { continue }
+            guard delay >= (moved ? 0 : -30) else { continue }
             let content = UNMutableNotificationContent()
             if alert.fire == alert.event {
                 content.title = alert.start ? String(localized: "Fast started") : String(localized: "Fast ended")

@@ -8,14 +8,14 @@ import StrandCore
 /// ledger, and answers the notifiers.
 enum SleepWindowProvider {
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var cached: (day: String, window: SleepWindow)?
+    nonisolated(unsafe) private static var cached: (day: String, zone: TimeZone, window: SleepWindow)?
 
     /// The window resolved by the last `refresh`, while it is today's; else the alarm's wake time minus the sleep
     /// need, which is the window's own fallback.
     static var current: SleepWindow {
         let today = Repository.localDayKey(Date())
         lock.lock(); defer { lock.unlock() }
-        if let cached, cached.day == today { return cached.window }
+        if let cached, cached.day == today, cached.zone == .current { return cached.window }
         return fallback()
     }
 
@@ -23,10 +23,11 @@ enum SleepWindowProvider {
     @MainActor @discardableResult
     static func refresh(repo: Repository, now: Date = Date()) async -> SleepWindow {
         guard let store = await repo.storeHandle() else { return current }
+        let calendar = Calendar.current
         let window = await SleepWindowRead.current(reader: repo.storeReader(store), now: Int(now.timeIntervalSince1970),
                                                    alarmWakeMinute: alarmWakeMinute(on: now),
-                                                   sleepNeedMinutes: WindDownNudge.sleepNeedMinutes)
-        lock.lock(); cached = (Repository.localDayKey(now), window); lock.unlock()
+                                                   sleepNeedMinutes: WindDownNudge.sleepNeedMinutes, calendar: calendar)
+        lock.lock(); cached = (Repository.localDayKey(now), calendar.timeZone, window); lock.unlock()
         // The quiet hours' "end when awake" reads the same nights (PR #124).
         await QuietHoursReader.refreshConfirmedWake(reader: repo.storeReader(store), now: now)
         // The coach's notes keep to the same night (`ForgeCoachNotes.night`).

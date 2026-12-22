@@ -42,7 +42,17 @@ object CoreRhythm {
         com.noop.alarm.SmartAlarmStore.from(context).targetFor(tomorrow.get(Calendar.DAY_OF_WEEK))
     }.getOrNull()
 
+    @Synchronized
+    fun observeZone(context: Context): Boolean {
+        CoreRead.open(context)
+        val args = JSONObject().put("timeZone", java.time.ZoneId.systemDefault().id)
+        val changed = call("notify.observeZone", args)?.optBoolean("changed") == true
+        if (changed) cachedTimes = null
+        return changed
+    }
+
     internal fun sleepArgs(context: Context) = JSONObject().apply {
+        put("timeZone", java.time.ZoneId.systemDefault().id)
         tomorrowWake(context)?.let { put("alarmWakeMinute", it) }
         put("sleepNeedMinutes", com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes)
     }
@@ -58,7 +68,7 @@ object CoreRhythm {
 
     // Preserve missing start/end values: the core distinguishes unset times from explicit defaults.
     private data class QuietKey(
-        val times: String?, val start: Int?, val end: Int?, val wake: Int?, val sleepNeed: Int,
+        val times: String?, val start: Int?, val end: Int?, val wake: Int?, val sleepNeed: Int, val zone: String,
     )
 
     private fun quietKey(context: Context): QuietKey {
@@ -68,7 +78,7 @@ object CoreRhythm {
             if (notif.contains(QUIET_START)) notif.getInt(QUIET_START, 22 * 60) else null,
             if (notif.contains(QUIET_END)) notif.getInt(QUIET_END, 7 * 60) else null,
             tomorrowWake(context),
-            com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes,
+            com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes, java.time.ZoneId.systemDefault().id,
         )
     }
 
@@ -77,6 +87,7 @@ object CoreRhythm {
 
     private fun wristArgs(context: Context, key: QuietKey): JSONObject = JSONObject().apply {
         val notif = context.applicationContext.getSharedPreferences(NOTIF_FILE, Context.MODE_PRIVATE)
+        put("timeZone", key.zone)
         put("quietEnabled", notif.getBoolean(QUIET, false))
         key.start?.let { put("quietStart", it) }
         key.end?.let { put("quietEnd", it) }

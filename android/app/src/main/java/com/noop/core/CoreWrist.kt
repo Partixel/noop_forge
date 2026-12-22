@@ -30,7 +30,7 @@ object CoreWrist {
     ): Quiet? {
         val args = JSONObject().put("enabled", enabled).put("customSet", customSet).put("baseStart", baseStart)
             .put("baseEnd", baseEnd).put("lead", lead).put("endWhenAwake", endWhenAwake).put("extension", extension)
-            .put("dnd", dnd).put("at", atSec)
+            .put("dnd", dnd).put("at", atSec).put("timeZone", java.time.ZoneId.systemDefault().id)
         times?.let { args.put("times", it) }
         alarmAtSec?.let { args.put("alarmAt", it) }
         awakeAtSec?.let { args.put("awakeAt", it) }
@@ -129,7 +129,7 @@ object CoreWrist {
         if (!SwiftCore.available) return null
         CoreRead.open(context)
         val text = SwiftCore.call("notify.confirmedWake", JSONObject().put("windowStart", windowStartSec)
-            .put("at", nowSec).toString()) ?: return null
+            .put("timeZone", java.time.ZoneId.systemDefault().id).put("at", nowSec).toString()) ?: return null
         val o = runCatching { JSONObject(text) }.getOrNull()?.takeUnless { it.has("error") } ?: return null
         return if (o.has("wake") && !o.isNull("wake")) o.optLong("wake") else null
     }

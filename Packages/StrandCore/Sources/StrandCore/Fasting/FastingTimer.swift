@@ -106,11 +106,11 @@ public enum FastingTimer {
     }
 
     /// Both phones resolve scheduled starts before reading the timer and its meal prompt.
-    public static func state(store: WhoopStore, now: Int, startLead: Int? = nil, endLead: Int? = nil,
+    public static func state(store: WhoopStore, now: Int, startLead: Int? = nil, endLead: Int? = nil, calendar: Calendar = .current,
                              bedtime: () async -> Int? = { nil }) async throws
         -> (running: FastingWindow?, due: Int?, transitionAt: Int?, lastTargetEnd: Int?, targetMinutes: Int,
             reminder: Int?, asksToEnd: Bool, alerts: [Reminder]) {
-        let (running, settings, due) = try await resolve(store: store, now: now, bedtime: bedtime)
+        let (running, settings, due) = try await resolve(store: store, now: now, calendar: calendar, bedtime: bedtime)
         let latest = running == nil ? try await store.latestFast() : nil
         let lastTargetEnd = latest.flatMap { $0.endTs == $0.targetEnd ? $0.endTs : nil }
         let reminder = latest?.endTs.map { $0 + (24 - settings.targetHours) * 3600 }
@@ -232,7 +232,8 @@ public enum FastingTimer {
         try await resolve(store: store, now: now, bedtime: bedtime).due
     }
 
-    private static func resolve(store: WhoopStore, now: Int, bedtime: () async -> Int? = { nil }) async throws
+    private static func resolve(store: WhoopStore, now: Int, calendar: Calendar = .current,
+                                bedtime: () async -> Int? = { nil }) async throws
         -> (running: FastingWindow?, settings: Automation, due: Int?) {
         let values = try await store.fastingSettings()
         let settings = Automation(values)
@@ -243,7 +244,7 @@ public enum FastingTimer {
         var bed = settings.beforeBed ? Int(values["fasting.bedDue"] ?? 0) : 0
         if settings.beforeBed, bed == 0,
            let minute = await bedtime(),
-           let next = bedtimeStart(now: now, minute: minute, lead: settings.leadMinutes) {
+           let next = bedtimeStart(now: now, minute: minute, lead: settings.leadMinutes, calendar: calendar) {
             bed = next
             try await store.setCoreSetting("fasting.bedDue", Double(next))
         }
@@ -259,7 +260,7 @@ public enum FastingTimer {
             if let started {
                 let active = try await resolveTarget(started, autoEnd: settings.autoEnd, store: store, now: now)
                 if let active { return (active, settings, nil) }
-                return try await resolve(store: store, now: now, bedtime: bedtime)
+                return try await resolve(store: store, now: now, calendar: calendar, bedtime: bedtime)
             }
             return (try await store.runningFast(), settings, nil)
         }

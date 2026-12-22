@@ -29,11 +29,12 @@ enum CoreWrist {
             let sleep = SleepWindow(bedtimeMinute: start, wakeMinute: end, source: .measured)
             let at = int("at") ?? Int(Date().timeIntervalSince1970)
             let wake = QuietHours.WakeEvents(smartAlarmAt: int("alarmAt"), confirmedWakeAt: int("awakeAt"))
+            let calendar = CoreRhythm.localCalendar(args)
             let window = QuietHours.alertWindow(settings, sleep: sleep)
             let quiet = settings.enabled
-                && (bool("dnd") || QuietHours.isAlertQuiet(at: at, settings: settings, sleep: sleep, wake: wake))
+                && (bool("dnd") || QuietHours.isAlertQuiet(at: at, settings: settings, sleep: sleep, wake: wake, calendar: calendar))
             let next = window.flatMap {
-                QuietHours.nextBoundary(after: Date(timeIntervalSince1970: TimeInterval(at)), start: $0.start, end: $0.end)
+                QuietHours.nextBoundary(after: Date(timeIntervalSince1970: TimeInterval(at)), start: $0.start, end: $0.end, calendar: calendar)
             }
             struct Wire: Encodable {
                 let quiet: Bool; let start: Int?; let end: Int?; let windowStart: Int?; let nextBoundaryMs: Int64?
@@ -41,7 +42,7 @@ enum CoreWrist {
             }
             return CoreRead.json(Wire(
                 quiet: quiet, start: window?.start, end: window?.end,
-                windowStart: window.map { QuietHours.windowStart(at: at, startMinute: $0.start) },
+                windowStart: window.map { QuietHours.windowStart(at: at, startMinute: $0.start, calendar: calendar) },
                 nextBoundaryMs: next.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) },
                 endsWhenAwake: settings.enabled && times == .sleep && settings.endWhenAwake, times: times.rawValue))
         case "wrist.decide":

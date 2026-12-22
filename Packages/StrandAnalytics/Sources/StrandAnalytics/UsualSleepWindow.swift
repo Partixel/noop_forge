@@ -37,17 +37,24 @@ public struct UsualSleepWindow: Equatable, Sendable {
     /// The window from the main nights, or nil with fewer than `minimumNights` of them, so a caller can tell a
     /// measured window from the fallback (`SleepWindow`).
     public static func measured(nights: [(start: Int, end: Int)], endingBy cutoff: Int,
-                                calendar: Calendar = .current) -> UsualSleepWindow? {
-        var longestByWakeDay: [Date: (start: Int, end: Int)] = [:]
+                                calendar: Calendar = .current, zoneAt: ((Int) -> TimeZone)? = nil) -> UsualSleepWindow? {
+        func local(_ timestamp: Int) -> Calendar {
+            guard let zoneAt else { return calendar }
+            var result = calendar
+            result.timeZone = zoneAt(timestamp)
+            return result
+        }
+        var longestByWakeDay: [Int: (start: Int, end: Int)] = [:]
         for night in nights where night.end <= cutoff && night.end - night.start >= minimumNightSeconds {
-            let wakeDay = calendar.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(night.end)))
+            let wake = Date(timeIntervalSince1970: TimeInterval(night.end))
+            guard let wakeDay = local(night.end).ordinality(of: .day, in: .era, for: wake) else { continue }
             if let kept = longestByWakeDay[wakeDay], kept.end - kept.start >= night.end - night.start { continue }
             longestByWakeDay[wakeDay] = night
         }
         let recent = longestByWakeDay.sorted { $0.key > $1.key }.prefix(nightsConsidered).map(\.value)
         guard recent.count >= minimumNights else { return nil }
-        let starts = recent.map { minuteOfDay($0.start, calendar: calendar) }
-        let ends = recent.map { minuteOfDay($0.end, calendar: calendar) }
+        let starts = recent.map { minuteOfDay($0.start, calendar: local($0.start)) }
+        let ends = recent.map { minuteOfDay($0.end, calendar: local($0.end)) }
         return UsualSleepWindow(startMinute: clockMedian(starts), endMinute: clockMedian(ends))
     }
 
