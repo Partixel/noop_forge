@@ -123,7 +123,9 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                     FastingPill(stringResource(R.string.w23_start), Icons.Rounded.PlayArrow) {
                         val target = picked
                         scope.launch {
-                            val started = withContext(Dispatchers.IO) { CoreFasting.start(context, target) }
+                            val started = withContext(Dispatchers.IO) {
+                                CoreFasting.start(context, target).also { FastingStartWorker.refresh(context) }
+                            }
                             if (started != null) onManualChange(true)
                         }
                     }
@@ -138,7 +140,12 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                         if (result == "kept" || result == "dropped") onManualChange(false)
                     }
                 },
-                               onLength = { minutes -> act { CoreFasting.setTarget(context, minutes) } })
+                               onLength = { minutes ->
+                                   act {
+                                       CoreFasting.setTarget(context, minutes)
+                                       FastingStartWorker.refresh(context)
+                                   }
+                               })
             }
             s.ended.filter { it.id !in hidden }.forEachIndexed { index, line ->
                 if (today || index > 0) HorizontalDivider(color = Forge.colors.divider, thickness = 0.5.dp)
@@ -148,7 +155,9 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                                failure = context.getString(R.string.w23_not_deleted_fast),
                                undo = { hidden = hidden - line.id },
                                commit = {
-                                   val removed = withContext(Dispatchers.IO) { CoreFasting.delete(context, line.id) }
+                                   val removed = withContext(Dispatchers.IO) {
+                                       CoreFasting.delete(context, line.id).also { FastingStartWorker.refresh(context) }
+                                   }
                                    hidden = hidden - line.id
                                    removed
                                })
@@ -248,7 +257,9 @@ private fun FastEditor(line: CoreFasting.Line, dismiss: () -> Unit) {
             TextButton(enabled = !saving, onClick = {
                 saving = true
                 scope.launch {
-                    val saved = withContext(Dispatchers.IO) { CoreFasting.edit(context, line.id, start, end) }
+                    val saved = withContext(Dispatchers.IO) {
+                        CoreFasting.edit(context, line.id, start, end).also { FastingStartWorker.refresh(context) }
+                    }
                     saving = false
                     if (saved) dismiss() else failed = true
                 }
@@ -372,6 +383,26 @@ internal object FastingNotification {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .build()
         runCatching { manager.notify(ID, n) }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun remind(context: Context, reminder: CoreFasting.Reminder) {
+        val channel = FoodReminderWorker.CHANNEL
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return
+        manager.createNotificationChannel(NotificationChannel(channel,
+            context.getString(R.string.food_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val id = if (reminder.start) ID + 1 else ID + 2
+        val title = if (reminder.start) R.string.fast_start_alert else R.string.fast_end_alert
+        val notification = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_stat_heart)
+            .setContentTitle(context.getString(title))
+            .setContentText(clockText(reminder.event))
+            .setContentIntent(PendingIntent.getActivity(context, id, com.noop.ui.appLaunchIntent(context),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            .setAutoCancel(true).setTimeoutAfter((reminder.event * 1000 - System.currentTimeMillis()).coerceAtLeast(1))
+            .build()
+        com.noop.notif.WristNotifications.post(context, channel, id, notification)
     }
 
     private fun ensureChannel(context: Context) {

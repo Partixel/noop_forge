@@ -74,6 +74,31 @@ public enum FastingTimer {
 
     // MARK: - Starting and stopping
 
+    public struct Reminder: Codable, Equatable, Sendable {
+        public let start: Bool
+        public let event: Int
+        public let fire: Int
+    }
+
+    /// Keep the end reminder scheduled even if the phone sleeps through an automatic start.
+    public static func reminders(running: FastingWindow?, due: Int?, next: Int?, targetMinutes: Int,
+                                 startLead: Int?, endLead: Int?, now: Int) -> [Reminder] {
+        var result: [Reminder] = []
+        func add(start: Bool, event: Int?, lead: Int?) {
+            guard let event, let lead, lead > 0, event > now else { return }
+            let fire = event - lead * 60
+            if !start, let due, fire <= due { return }
+            result.append(Reminder(start: start, event: event, fire: fire))
+        }
+        if let running {
+            add(start: false, event: running.targetMinutes.map { running.startTs + $0 * 60 }, lead: endLead)
+        } else {
+            add(start: true, event: due ?? next, lead: startLead)
+            add(start: false, event: due.map { $0 + targetMinutes * 60 }, lead: endLead)
+        }
+        return result
+    }
+
     /// Both phones resolve scheduled starts before reading the timer and its meal prompt.
     public static func state(store: WhoopStore, now: Int, bedtime: () async -> Int? = { nil }) async throws
         -> (running: FastingWindow?, due: Int?, targetMinutes: Int, reminder: Int?, asksToEnd: Bool) {

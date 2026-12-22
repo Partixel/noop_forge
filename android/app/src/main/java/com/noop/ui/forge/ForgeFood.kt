@@ -2037,7 +2037,7 @@ private fun FoodGoalsCard() {
 }
 
 @Composable
-private fun GoalStepper(title: String, value: String, minus: () -> Unit, plus: () -> Unit) {
+internal fun GoalStepper(title: String, value: String, minus: () -> Unit, plus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = Forge.type.body, color = Forge.colors.text, modifier = Modifier.weight(1f))
         TextButton(onClick = minus) { Text("−", style = Forge.type.headline, color = Forge.colors.accent) }

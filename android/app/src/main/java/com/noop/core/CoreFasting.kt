@@ -21,7 +21,12 @@ object CoreFasting {
     /** An ended fast as the timeline and the card show it: "Fasted 16 h 10". */
     data class Line(val id: String, val startTs: Long, val endTs: Long, val seconds: Long, val durationText: String)
 
+    const val START = "fasting.remind.start"
+    const val END = "fasting.remind.end"
+    data class Reminder(val start: Boolean, val event: Long, val fire: Long)
+
     data class State(
+        val reminders: List<Reminder>,
         val running: Running?, val asksToEnd: Boolean, val defaultTargetMinutes: Int, val reminder: Long?, val choicesHours: List<Int>,
         val ended: List<Line>, val due: Long?,
     )
@@ -46,8 +51,17 @@ object CoreFasting {
     /** The running fast, the pending meal question, the configured length and the fasts that ended in the last [days]. */
     fun state(context: Context, days: Int = 0, day: String? = null): State? {
         CoreRead.open(context)
-        val o = obj("fasting.state", CoreRhythm.sleepArgs(context).put("days", days).put("day", day)) ?: return null
+        val prefs = com.noop.ui.NoopPrefs.of(context)
+        val args = CoreRhythm.sleepArgs(context).put("days", days).put("day", day)
+        if (prefs.getBoolean(START, false)) args.put("startLead", prefs.getInt("$START.minutes", 15))
+        if (prefs.getBoolean(END, false)) args.put("endLead", prefs.getInt("$END.minutes", 15))
+        val o = obj("fasting.state", args) ?: return null
+        val alerts = o.getJSONArray("reminders")
         return State(
+            reminders = List(alerts.length()) { index ->
+                val alert = alerts.getJSONObject(index)
+                Reminder(alert.getBoolean("start"), alert.getLong("event"), alert.getLong("fire"))
+            },
             due = o.long("due"),
             running = o.optJSONObject("running")?.let(::running),
             asksToEnd = o.optBoolean("asksToEnd"),

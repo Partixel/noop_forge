@@ -9399,4 +9399,7 @@ Trazar cada serie como cambio respecto a su propia primera medición los pone en
     <string name="fast_started">Ayuno iniciado</string>
     <string name="fast_before_bed">Iniciar el ayuno antes de la hora habitual de dormir</string>
     <string name="fast_bed_lead">Tiempo antes de dormir</string>
+    <string name="fast_start_alert">Próximo inicio del ayuno</string>
+    <string name="fast_end_alert">Próximo fin del ayuno</string>
+    <string name="fast_alert_lead">Avisar con antelación</string>
 </resources>

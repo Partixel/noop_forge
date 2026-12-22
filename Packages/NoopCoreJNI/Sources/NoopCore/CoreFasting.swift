@@ -7,6 +7,7 @@ import WhoopStore
 enum CoreFasting {
     struct StateWire: Encodable {
         var due: Int?
+        var reminders: [FastingTimer.Reminder]
         var running: FastingTimer.Status?
         /// A meal was logged during the running fast and its question waits.
         var asksToEnd: Bool
@@ -56,7 +57,9 @@ enum CoreFasting {
                 } else {
                     ended = []
                 }
-                return CoreRead.json(StateWire(due: state.due, running: state.running.map { FastingTimer.status($0, now: now) },
+                let reminders = FastingTimer.reminders(running: state.running, due: state.due, next: state.reminder,
+                    targetMinutes: state.targetMinutes, startLead: int("startLead"), endLead: int("endLead"), now: now)
+                return CoreRead.json(StateWire(due: state.due, reminders: reminders, running: state.running.map { FastingTimer.status($0, now: now) },
                                                asksToEnd: state.asksToEnd,
                                                defaultTargetMinutes: state.targetMinutes, reminder: state.reminder,
                                                choicesHours: FastingTimer.targetHours(defaultMinutes: state.targetMinutes),

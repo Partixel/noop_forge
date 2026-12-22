@@ -9398,4 +9398,7 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="fast_started">Jeûne commencé</string>
     <string name="fast_before_bed">Commencer le jeûne avant le coucher habituel</string>
     <string name="fast_bed_lead">Temps avant le coucher</string>
+    <string name="fast_start_alert">Début du jeûne à venir</string>
+    <string name="fast_end_alert">Fin du jeûne à venir</string>
+    <string name="fast_alert_lead">Prévenir avant</string>
 </resources>

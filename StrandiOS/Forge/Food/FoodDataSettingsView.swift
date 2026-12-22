@@ -94,6 +94,8 @@ struct FoodDataSettingsView: View {
                         .onChange(of: morningOn) { _, on in apply(FoodReminders.morningKey, on: on) }
                     Toggle("Evening reminder", isOn: $eveningOn)
                         .onChange(of: eveningOn) { _, on in apply(FoodReminders.eveningKey, on: on) }
+                    FastReminderRows(start: true, denied: $remindersDenied)
+                    FastReminderRows(start: false, denied: $remindersDenied)
                     Toggle("Warn while logging", isOn: $warnOn)
                 } header: {
                     Text("Reminders")
@@ -158,6 +160,42 @@ struct FoodDataSettingsView: View {
             guard await !FoodReminders.set(key, on: on) else { return }
             if key == FoodReminders.morningKey { morningOn = false } else { eveningOn = false }
             remindersDenied = true
+        }
+    }
+}
+
+private struct FastReminderRows: View {
+    @EnvironmentObject private var repo: Repository
+    let start: Bool
+    @Binding var denied: Bool
+    @AppStorage private var enabled: Bool
+    @AppStorage private var minutes: Int
+
+    init(start: Bool, denied: Binding<Bool>) {
+        self.start = start
+        _denied = denied
+        let key = start ? FoodReminders.fastStart : FoodReminders.fastEnd
+        _enabled = AppStorage(wrappedValue: false, key)
+        _minutes = AppStorage(wrappedValue: 15, key + ".minutes")
+    }
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { enabled }, set: { value in
+            Task {
+                if value {
+                    guard await FoodReminders.requestPermission() else { denied = true; return }
+                }
+                enabled = value
+                await ForgeFastingModel.shared.load(repo: repo)
+            }
+        })) {
+            if start { Text("Upcoming fast start") } else { Text("Upcoming fast end") }
+        }
+        if enabled {
+            Stepper(value: $minutes, in: 5...720, step: 5) {
+                LabeledContent("Notify before") { Text("\(minutes) min") }
+            }
+            .onChange(of: minutes) { _, _ in Task { await ForgeFastingModel.shared.load(repo: repo) } }
         }
     }
 }

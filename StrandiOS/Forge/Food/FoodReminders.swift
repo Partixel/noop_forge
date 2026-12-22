@@ -13,6 +13,37 @@ import StrandAnalytics
 /// whenever the food log changes or the page loads: the morning look back always reads the latest log of the day.
 @MainActor
 enum FoodReminders {
+    static let fastStart = "fasting.remind.start"
+    static let fastEnd = "fasting.remind.end"
+
+    static func fastLead(_ key: String) -> Int? {
+        let prefs = UserDefaults.standard
+        guard prefs.bool(forKey: key) else { return nil }
+        return prefs.object(forKey: key + ".minutes") as? Int ?? 15
+    }
+
+    private static var scheduled: [FastingTimer.Reminder]?
+
+    static func scheduleFasts(_ alerts: [FastingTimer.Reminder]) {
+        guard alerts != scheduled else { return }
+        let center = UNUserNotificationCenter.current()
+        for key in [fastStart, fastEnd] {
+            let alert = alerts.first { $0.start == (key == fastStart) }
+            if let scheduled, scheduled.first(where: { $0.start == (key == fastStart) }) == alert { continue }
+            center.removePendingNotificationRequests(withIdentifiers: [key])
+            guard let alert else { continue }
+            let delay = Double(alert.fire) - Date().timeIntervalSince1970
+            guard delay >= -30 else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = alert.start ? String(localized: "Upcoming fast start") : String(localized: "Upcoming fast end")
+            content.body = Date(timeIntervalSince1970: Double(alert.event)).formatted(date: .omitted, time: .shortened)
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
+            center.add(UNNotificationRequest(identifier: key, content: content, trigger: trigger))
+        }
+        scheduled = alerts
+    }
+
     static let morningKey = "food.remind.morning"
     static let eveningKey = "food.remind.evening"
     /// The warning while logging; on unless turned off, and only ever shown while losing weight.
@@ -35,11 +66,15 @@ enum FoodReminders {
                 withIdentifiers: [key == morningKey ? morningId : eveningId])
             return true
         }
-        let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        let allowed = granted || settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+        let allowed = await requestPermission()
         UserDefaults.standard.set(allowed, forKey: key)
         return allowed
+    }
+
+    static func requestPermission() async -> Bool {
+        let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return granted || settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
     }
 
     /// Plans them again from the store, for the app becoming active: a reminder is a single notification, and the
