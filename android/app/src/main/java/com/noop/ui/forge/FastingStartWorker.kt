@@ -1,6 +1,7 @@
 package com.noop.ui.forge
 
 import android.content.Context
+import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -30,8 +31,10 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
             }
             return Result.success()
         }
-        reminders(applicationContext, state)
-        state.due?.let { schedule(applicationContext, it) }
+        // An early wake must leave a worker for the pending start.
+        val due = state.due
+        if (due != null && "$WORK:$due:0" in tags) return Result.retry()
+        reconcile(applicationContext, state, fromWorker = true)
         FastingNotification.follow(applicationContext, state.running)
         CoreShadow.noteDataChanged()
         return Result.success()
@@ -40,44 +43,49 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
     companion object {
         private const val WORK = "fasting.afterDinner"
 
-        fun refresh(context: Context) {
+        @Synchronized
+        fun refresh(context: Context, notify: Boolean = true) {
             val state = CoreFasting.state(context) ?: return
-            reminders(context, state)
-            schedule(context, state.due)
+            reconcile(context, state)
             FastingNotification.follow(context, state.running)
-            CoreShadow.noteDataChanged()
+            if (notify) CoreShadow.noteDataChanged()
         }
 
-        private fun reminders(context: Context, state: CoreFasting.State) {
+        private fun reconcile(context: Context, state: CoreFasting.State, fromWorker: Boolean = false) {
             val manager = WorkManager.getInstance(context)
-            val now = System.currentTimeMillis()
+            // WorkManager tags each request with its worker class. Read all three jobs in one IO query.
+            val tags = try {
+                val active = manager.getWorkInfosByTag(FastingStartWorker::class.java.name).get()
+                    .filterNot { it.state.isFinished }
+                // Older requests only carry the class tag. Reconcile those by unique name once.
+                if (active.any { it.tags.size == 1 }) null else active.flatMap { it.tags }.toSet()
+            } catch (_: java.util.concurrent.ExecutionException) {
+                null
+            }
+            if (!fromWorker || state.due != null) schedule(manager, tags, WORK, state.due)
             for (start in listOf(true, false)) {
                 val key = if (start) CoreFasting.START else CoreFasting.END
                 val alert = state.reminders.firstOrNull { it.start == start }
-                if (alert == null) {
-                    manager.cancelUniqueWork(key)
-                    continue
-                }
-                val delay = alert.fire * 1000 - now
-                if (delay < -30_000) continue
-                val request = OneTimeWorkRequestBuilder<FastingStartWorker>()
-                    .setInputData(workDataOf("event" to alert.event, "fire" to alert.fire, "start" to start))
-                    .setInitialDelay(delay.coerceAtLeast(0), TimeUnit.MILLISECONDS)
-                    .build()
-                manager.enqueueUniqueWork(key, ExistingWorkPolicy.REPLACE, request)
+                val data = alert?.let { workDataOf("event" to it.event, "fire" to it.fire, "start" to start) }
+                schedule(manager, tags, key, alert?.fire, data ?: Data.EMPTY)
             }
         }
 
-        private fun schedule(context: Context, due: Long?) {
-            val manager = WorkManager.getInstance(context)
-            if (due == null) {
-                manager.cancelUniqueWork(WORK)
-            } else {
-                val request = OneTimeWorkRequestBuilder<FastingStartWorker>()
-                    .setInitialDelay((due * 1000 - System.currentTimeMillis()).coerceAtLeast(0), TimeUnit.MILLISECONDS)
-                    .build()
-                manager.enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+        private fun schedule(manager: WorkManager, active: Set<String>?, key: String, at: Long?, data: Data = Data.EMPTY) {
+            val tag = "$key:$at:${data.getLong("event", 0)}"
+            if (active != null && tag in active) return
+            val delay = at?.let { it * 1000 - System.currentTimeMillis() }
+            if (delay == null || delay < -30_000) {
+                if (active == null || key in active) manager.cancelUniqueWork(key)
+                return
             }
+            val request = OneTimeWorkRequestBuilder<FastingStartWorker>()
+                .addTag(key)
+                .addTag(tag)
+                .setInputData(data)
+                .setInitialDelay(delay.coerceAtLeast(0), TimeUnit.MILLISECONDS)
+                .build()
+            manager.enqueueUniqueWork(key, ExistingWorkPolicy.REPLACE, request)
         }
     }
 }

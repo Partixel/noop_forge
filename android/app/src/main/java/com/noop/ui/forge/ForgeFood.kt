@@ -630,10 +630,8 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
         val runningToday = day == knownToday && fasting?.running != null
         val hasFavourites = keptMeals.isNotEmpty() || favouriteFoods.isNotEmpty()
         var fastScroll by remember(day, history) { mutableStateOf<Pair<Boolean, Int>?>(null) }
-        fun fastOffset(): Int {
-            val key = if (runningToday) "day.fasting.running" else "day.fasting"
-            return dayScroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0
-        }
+        val fastKey = if (runningToday) "day.fasting.running" else "day.fasting"
+        fun fastOffset() = dayScroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key == fastKey }?.offset ?: 0
         LaunchedEffect(fastScroll, runningToday) {
             val (requested, offset) = fastScroll ?: return@LaunchedEffect
             if (requested != runningToday) return@LaunchedEffect
@@ -683,8 +681,9 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                 }
             }
             if (!history) {
-                if (runningToday) item(key = "day.fasting.running") {
-                    FoodFastingCard(undo, requireNotNull(fasting), today = true, scope = scope, cardOffset = ::fastOffset) { fastScroll = it }
+                if (runningToday) item(key = fastKey) {
+                    FoodFastingCard(undo, requireNotNull(fasting), today = true, scope = scope,
+                                    cardOffset = ::fastOffset) { fastScroll = it }
                 }
                 item(key = "day.hero") {
                     FoodHero(day, summary?.totals ?: emptyMap(), goals, burnedByDay[day.toString()], onDay = { day = it })
@@ -772,7 +771,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                 }
                 if (!runningToday && fasting != null && (day == knownToday || fasting.ended.isNotEmpty())) {
                     item(key = "day.fasting.header") { FoodSectionHeader(stringResource(R.string.w23_fasting)) }
-                    item(key = "day.fasting") {
+                    item(key = fastKey) {
                         FoodFastingCard(undo, fasting, today = day == knownToday, scope = scope,
                                         cardOffset = ::fastOffset) { fastScroll = it }
                     }
@@ -1758,7 +1757,7 @@ private const val PACKS_BASE = "https://github.com/DX23876/noop_forge/releases/d
 
 internal suspend fun foodLogged(context: android.content.Context, entries: List<CoreFood.Entry>) {
     if (entries.isEmpty()) return
-    FastingStartWorker.refresh(context)
+    withContext(Dispatchers.IO) { FastingStartWorker.refresh(context) }
     FoodHealthConnect.wrote(context, entries)
 }
 

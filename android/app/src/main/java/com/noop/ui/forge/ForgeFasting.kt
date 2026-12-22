@@ -91,10 +91,15 @@ internal fun rememberFastingDay(day: String, pageRevision: Int): CoreFasting.Sta
         asking = false
         scope.launch(Dispatchers.IO) {
             CoreFasting.answer(context, end)
-            if (end) FastingStartWorker.refresh(context)
+            if (end) FastingStartWorker.refresh(context, notify = false)
         }
     })
     return s
+}
+
+// The mutation already publishes the data change through CoreShadow.
+private suspend fun <T> updateFast(context: Context, change: () -> T): T = withContext(Dispatchers.IO) {
+    change().also { FastingStartWorker.refresh(context, notify = false) }
 }
 
 @Composable
@@ -104,7 +109,6 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
     val context = LocalContext.current
     var hidden by remember { mutableStateOf(emptySet<String>()) }
     var editing by remember { mutableStateOf<CoreFasting.Line?>(null) }
-    fun act(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() } }
 
     ForgeCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space3)) {
@@ -125,9 +129,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                         val offset = cardOffset()
                         val target = picked
                         scope.launch {
-                            val started = withContext(Dispatchers.IO) {
-                                CoreFasting.start(context, target).also { FastingStartWorker.refresh(context) }
-                            }
+                            val started = updateFast(context) { CoreFasting.start(context, target) }
                             if (started != null) onManualChange(true to offset)
                         }
                     }
@@ -142,18 +144,12 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                 FastingRunning(running, s.choicesHours, onEnd = {
                     val offset = cardOffset()
                     scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            CoreFasting.stop(context).also { FastingStartWorker.refresh(context) }
-                        }
+                        val result = updateFast(context) { CoreFasting.stop(context) }
                         if (result == "kept" || result == "dropped") onManualChange(false to offset)
                     }
-                },
-                               onLength = { minutes ->
-                                   act {
-                                       CoreFasting.setTarget(context, minutes)
-                                       FastingStartWorker.refresh(context)
-                                   }
-                               })
+                }, onLength = { minutes ->
+                    scope.launch { updateFast(context) { CoreFasting.setTarget(context, minutes) } }
+                })
             }
             s.ended.filter { it.id !in hidden }.forEachIndexed { index, line ->
                 if (today || index > 0) HorizontalDivider(color = Forge.colors.divider, thickness = 0.5.dp)
@@ -163,9 +159,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                                failure = context.getString(R.string.w23_not_deleted_fast),
                                undo = { hidden = hidden - line.id },
                                commit = {
-                                   val removed = withContext(Dispatchers.IO) {
-                                       CoreFasting.delete(context, line.id).also { FastingStartWorker.refresh(context) }
-                                   }
+                                   val removed = updateFast(context) { CoreFasting.delete(context, line.id) }
                                    hidden = hidden - line.id
                                    removed
                                })
@@ -203,12 +197,13 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
     LaunchedEffect(running.id) { while (true) { now = System.currentTimeMillis() / 1000; delay(1000) } }
     val elapsed = (now - running.startTs).coerceAtLeast(0)
+    val startText = remember(running.startTs) { clockText(running.startTs) }
     Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space2)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             FastingIcon()
             Spacer(Modifier.width(ForgeMetrics.space3))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.w23_fasting_since, clockText(running.startTs)), style = Forge.type.footnote,
+                Text(stringResource(R.string.w23_fasting_since, startText), style = Forge.type.footnote,
                      color = Forge.colors.textSecondary)
                 Text(clockDuration(elapsed), style = Forge.type.title1, color = Forge.colors.text)
             }
@@ -220,7 +215,9 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
                 if (now >= end) {
                     Text(stringResource(R.string.w23_length_reached), style = Forge.type.footnote, color = Forge.colors.textSecondary)
                 } else {
-                    Text(stringResource(R.string.w23_notif_until, deadlineText(end)),
+                    val day = java.time.LocalDate.now()
+                    val endText = remember(end, day) { deadlineText(end) }
+                    Text(stringResource(R.string.w23_notif_until, endText),
                          style = Forge.type.captionNumber, color = Forge.colors.text)
                 }
             }
@@ -268,9 +265,7 @@ private fun FastEditor(line: CoreFasting.Line, dismiss: () -> Unit) {
             TextButton(enabled = !saving, onClick = {
                 saving = true
                 scope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        CoreFasting.edit(context, line.id, start, end).also { FastingStartWorker.refresh(context) }
-                    }
+                    val saved = updateFast(context) { CoreFasting.edit(context, line.id, start, end) }
                     saving = false
                     if (saved) dismiss() else failed = true
                 }
@@ -358,12 +353,8 @@ internal fun clockText(epochSeconds: Long): String =
 
 private fun deadlineText(epochSeconds: Long): String {
     val at = Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault())
-    val format = if (at.toLocalDate() == java.time.LocalDate.now(at.zone)) {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-    } else {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-    }
-    return format.format(at)
+    if (at.toLocalDate() == java.time.LocalDate.now(at.zone)) return clockText(epochSeconds)
+    return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(at)
 }
 
 /** A running clock, "16:05:09", as iOS's `Text(timerInterval:)` draws one. */
@@ -436,9 +427,9 @@ internal object FastingNotification {
     }
 }
 
-/** The Log sheet's one tap (as iOS `ForgeFastingModel.toggle`): starts a fast with the last length, or ends it. */
+/** The Log sheet's one tap (as iOS `ForgeFastingModel.toggle`): starts a fast with the configured length, or ends it. */
 internal fun toggleFast(context: Context) {
     val state = CoreFasting.state(context) ?: return
     if (state.running == null) CoreFasting.start(context, state.defaultTargetMinutes) else CoreFasting.stop(context)
-    FastingStartWorker.refresh(context)
+    FastingStartWorker.refresh(context, notify = false)
 }

@@ -39,7 +39,13 @@ enum FoodReminders {
             content.body = Date(timeIntervalSince1970: Double(alert.event)).formatted(date: .omitted, time: .shortened)
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
-            center.add(UNNotificationRequest(identifier: key, content: content, trigger: trigger))
+            center.add(UNNotificationRequest(identifier: key, content: content, trigger: trigger)) { error in
+                guard error != nil else { return }
+                Task { @MainActor in
+                    // Allow a later refresh to retry this request without rescheduling the other one.
+                    scheduled?.removeAll { $0 == alert }
+                }
+            }
         }
         scheduled = alerts
     }
