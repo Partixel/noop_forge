@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -194,6 +196,7 @@ private fun FastStartRow(label: String, value: String) {
 }
 
 /** The running fast: since when, the time fasted ticking, End, the length and target end time. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>, onEnd: () -> Unit, onLength: (Int?) -> Unit, onEdit: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
@@ -204,21 +207,26 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
         Row(verticalAlignment = Alignment.CenterVertically) {
             FastingIcon()
             Spacer(Modifier.width(ForgeMetrics.space3))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.w23_fasting_since, startText), style = Forge.type.footnote,
-                     color = Forge.colors.textSecondary)
-                Text(clockDuration(elapsed), style = Forge.type.title1, color = Forge.colors.text, maxLines = 1)
+            Text(stringResource(R.string.w23_fasting_since, startText),
+                modifier = Modifier.weight(1f, fill = false), style = Forge.type.footnote,
+                color = Forge.colors.textSecondary)
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit),
+                    modifier = Modifier.size(ForgeMetrics.space4), tint = Forge.colors.textSecondary)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit), tint = Forge.colors.textSecondary)
-            }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ForgeMetrics.space3),
+            verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space2)) {
+            Text(clockDuration(elapsed), modifier = Modifier.align(Alignment.CenterVertically),
+                style = Forge.type.title1, color = Forge.colors.text, maxLines = 1)
             FastingPill(stringResource(R.string.w23_end_fast), Icons.Rounded.Stop, onClick = onEnd)
         }
         val endText = running.targetEndTs?.let { end ->
-            val day = java.time.LocalDate.now()
-            val time = remember(end, day) { deadlineText(end) }
+            val zone = ZoneId.systemDefault()
+            val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
+            val tomorrow = Instant.ofEpochSecond(end).atZone(zone).toLocalDate() == today.plusDays(1)
+            val time = if (tomorrow) "${stringResource(R.string.forge_nx_tomorrow)}, ${clockText(end)}"
+                else remember(end, today, zone) { deadlineText(end) }
             stringResource(R.string.w23_notif_until, time)
         }
         FastingLengthMenu(running.targetMinutes, choicesHours, label = endText, pick = onLength)
@@ -364,7 +372,7 @@ private fun deadlineText(epochSeconds: Long): String {
 /** A running clock, "16:05:09", as iOS's `Text(timerInterval:)` draws one. */
 private fun clockDuration(seconds: Long): String {
     val s = seconds.coerceAtLeast(0)
-    return "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
+    return "%02d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
 }
 
 /**

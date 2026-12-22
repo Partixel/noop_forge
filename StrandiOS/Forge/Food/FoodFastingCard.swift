@@ -71,6 +71,13 @@ struct FoodFastingCard: View {
         return date.formatted(Calendar.current.isDateInToday(date) ? time : time.month(.abbreviated).day())
     }
 
+    private func targetEndText(_ epochSeconds: Int) -> String {
+        let date = Date(timeIntervalSince1970: Double(epochSeconds))
+        guard Calendar.current.isDateInTomorrow(date) else { return deadlineText(epochSeconds) }
+        let time = date.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale))
+        return "\(String(localized: "Tomorrow")), \(time)"
+    }
+
     private var chosenTarget: Int? { nextTarget ?? fasting.defaultTargetMinutes }
 
     private var idleView: some View {
@@ -95,34 +102,46 @@ struct FoodFastingCard: View {
     private func runningView(_ fast: FastingWindow) -> some View {
         let start = Date(timeIntervalSince1970: TimeInterval(fast.startTs))
         let status = FastingTimer.status(fast, now: Int(Date().timeIntervalSince1970))
+        let timer = TimelineView(.periodic(from: start, by: 1)) { context in
+            Text(Duration.seconds(max(0, Int(context.date.timeIntervalSince(start)))),
+                 format: .time(pattern: .hourMinuteSecond(padHourToLength: 2)))
+                .font(ForgeFont.figure(28)).foregroundStyle(ForgeColor.text)
+                .monospacedDigit()
+                .lineLimit(1)
+        }
+        let endButton = ForgeChip(title: String(localized: "End fast"), systemImage: "stop.fill", prominent: true,
+                                   tint: ForgeColor.nutritionInk) {
+            let offset = cardTop
+            Task {
+                await fasting.stop(repo: repo)
+                if fasting.running == nil { onManualChange(false, offset) }
+            }
+        }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 icon
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Fasting since \(start.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale)))")
-                        .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
-                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
-                        .font(ForgeFont.figure(28)).foregroundStyle(ForgeColor.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
-            }
-            HStack(spacing: 12) {
+                Text("Fasting since \(start.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale)))")
+                    .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
                 Button { editing = FastEdit(id: fast.id, startTs: fast.startTs, endTs: nil) } label: {
                     Image(systemName: "pencil")
+                        .font(ForgeFont.caption)
+                        .padding(8)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Edit"))
-                ForgeChip(title: String(localized: "End fast"), systemImage: "stop.fill", prominent: true,
-                      tint: ForgeColor.nutritionInk) {
-                    let offset = cardTop
-                    Task {
-                        await fasting.stop(repo: repo)
-                        if fasting.running == nil { onManualChange(false, offset) }
-                    }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    timer.fixedSize(horizontal: true, vertical: false)
+                    endButton.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    timer.minimumScaleFactor(0.75)
+                    endButton
                 }
             }
-            let endLabel = status.targetEndTs.map { String(localized: "Until \(deadlineText($0))") }
+            let endLabel = status.targetEndTs.map { String(localized: "Until \(targetEndText($0))") }
             lengthMenu(selected: fast.targetMinutes, label: endLabel) { minutes in
                 Task { await fasting.setTarget(minutes, repo: repo) }
             }
