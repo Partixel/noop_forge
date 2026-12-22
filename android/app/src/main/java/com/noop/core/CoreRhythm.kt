@@ -42,12 +42,15 @@ object CoreRhythm {
         com.noop.alarm.SmartAlarmStore.from(context).targetFor(tomorrow.get(Calendar.DAY_OF_WEEK))
     }.getOrNull()
 
+    internal fun sleepArgs(context: Context) = JSONObject().apply {
+        tomorrowWake(context)?.let { put("alarmWakeMinute", it) }
+        put("sleepNeedMinutes", com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes)
+    }
+
     /** Phone notifications keep their own sleep, wind-down and budget rules. */
     internal fun notificationArgs(context: Context): JSONObject {
         val noop = NoopPrefs.of(context)
-        return JSONObject().apply {
-            tomorrowWake(context)?.let { put("alarmWakeMinute", it) }
-            put("sleepNeedMinutes", com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes)
+        return sleepArgs(context).apply {
             noop.getString(KEY_MODE, null)?.let { put("mode", it) }
             put("ledger", noop.getString(KEY_LEDGER, "") ?: "")
         }
@@ -91,7 +94,7 @@ object CoreRhythm {
     /** The usual bedtime and wake time (`SleepWindow`). */
     fun sleepWindow(context: Context): Window? {
         CoreRead.open(context)
-        val o = call("sleep.window", notificationArgs(context)) ?: return null
+        val o = call("sleep.window", sleepArgs(context)) ?: return null
         return Window(o.optInt("bedtime"), o.optInt("wake"), o.optString("source"), o.optInt("morning"))
     }
 

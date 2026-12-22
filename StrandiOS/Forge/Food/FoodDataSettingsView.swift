@@ -201,7 +201,7 @@ private struct FastingSettingsSection: View {
                 defer { saving = false }
                 guard let store = await repo.storeHandle() else { return }
                 do {
-                    if value.beforeBed { await SleepWindowProvider.refresh(repo: repo) }
+                    if value.beforeBed && !stored.beforeBed { await SleepWindowProvider.refresh(repo: repo) }
                     try await FastingTimer.configure(value, store: store)
                     self.stored = value
                 } catch {

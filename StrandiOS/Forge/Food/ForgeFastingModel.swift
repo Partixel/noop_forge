@@ -36,10 +36,18 @@ final class ForgeFastingModel: ObservableObject {
 
     private func read(_ store: WhoopStore) async {
         let now = Date()
+        guard let state = try? await FastingTimer.state(store: store, now: Int(now.timeIntervalSince1970),
+                                                  bedtime: { SleepWindowProvider.current.bedtimeMinute }) else { return }
+        running = state.running
+        defaultTargetMinutes = state.targetMinutes
+        reminder = state.reminder
+        asksToEnd = state.asksToEnd
+        FastingLiveActivityController.shared.follow(running, now: now)
+        if !loaded { loaded = true }
+        guard autoStart != state.due || scheduledStart == nil else { return }
         scheduledStart?.cancel()
-        autoStart = try? await FastingTimer.refresh(store: store, now: Int(now.timeIntervalSince1970)) {
-            SleepWindowProvider.current.bedtimeMinute
-        }
+        scheduledStart = nil
+        autoStart = state.due
         if let due = autoStart {
             scheduledStart = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(max(0, Double(due) - Date().timeIntervalSince1970)))
@@ -48,14 +56,6 @@ final class ForgeFastingModel: ObservableObject {
                 await self?.changed(store)
             }
         }
-        running = try? await store.runningFast()
-        if let next = try? await FastingTimer.nextFast(store: store) {
-            defaultTargetMinutes = next.targetMinutes
-            reminder = next.reminder
-        }
-        asksToEnd = await FastingTimer.pendingQuestion(store: store) != nil
-        if !loaded { loaded = true }
-        FastingLiveActivityController.shared.follow(running, now: now)
     }
 
     private func changed(_ store: WhoopStore) async {

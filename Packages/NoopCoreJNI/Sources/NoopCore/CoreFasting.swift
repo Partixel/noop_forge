@@ -44,22 +44,22 @@ enum CoreFasting {
                 }
                 return CoreRead.json(try await FastingTimer.automation(store: store))
             case "fasting.state":
-                let due = try await FastingTimer.refresh(store: store, now: now) {
+                let state = try await FastingTimer.state(store: store, now: now) {
                     await SleepWindowRead.current(reader: reader, now: now, alarmWakeMinute: int("alarmWakeMinute"),
                                                   sleepNeedMinutes: int("sleepNeedMinutes")).bedtimeMinute
                 }
-                let running = try await store.runningFast()
-                let next = try await FastingTimer.nextFast(store: store)
                 let ended: [FastingTimer.Line]
                 if let day = args["day"] as? String {
                     ended = try await FastingTimer.history(store: store, day: day)
+                } else if let days = int("days"), days > 0 {
+                    ended = await FastingTimer.ended(store: store, now: now, days: days).compactMap(FastingTimer.line)
                 } else {
-                    ended = await FastingTimer.ended(store: store, now: now, days: int("days") ?? 2).compactMap(FastingTimer.line)
+                    ended = []
                 }
-                return CoreRead.json(StateWire(due: due, running: running.map { FastingTimer.status($0, now: now) },
-                                               asksToEnd: await FastingTimer.pendingQuestion(store: store) != nil,
-                                               defaultTargetMinutes: next.targetMinutes, reminder: next.reminder,
-                                               choicesHours: FastingTimer.targetHours(defaultMinutes: next.targetMinutes),
+                return CoreRead.json(StateWire(due: state.due, running: state.running.map { FastingTimer.status($0, now: now) },
+                                               asksToEnd: state.asksToEnd,
+                                               defaultTargetMinutes: state.targetMinutes, reminder: state.reminder,
+                                               choicesHours: FastingTimer.targetHours(defaultMinutes: state.targetMinutes),
                                                ended: ended))
             case "fasting.start":
                 let fast = try await FastingTimer.start(store: store, now: now, targetMinutes: int("targetMinutes"))

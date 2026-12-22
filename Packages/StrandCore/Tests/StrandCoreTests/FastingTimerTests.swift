@@ -41,7 +41,7 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(first, again)
         let changed = try await FastingTimer.setTarget(store: store, minutes: 18 * 60)
         XCTAssertEqual(changed?.targetMinutes, 1080)
-        let next = try await FastingTimer.nextFast(store: store)
+        let next = try await FastingTimer.state(store: store, now: 1_766_000_000)
         XCTAssertEqual(next.targetMinutes, 960)
         XCTAssertNil(next.reminder)
     }
@@ -124,19 +124,19 @@ final class FastingTimerTests: XCTestCase {
 
     func testReminderUsesConfiguredLengthAndLastEndEvenAfterAManualOverride() async throws {
         let store = try await WhoopStore.inMemory()
-        let empty = try await FastingTimer.nextFast(store: store)
+        let empty = try await FastingTimer.state(store: store, now: 1_766_000_000)
         XCTAssertEqual(empty.targetMinutes, 16 * 60)
         XCTAssertNil(empty.reminder)
         let end = 1_766_000_000
         try await FastingTimer.start(store: store, now: end - 3600, targetMinutes: 720)
         try await FastingTimer.stop(store: store, at: end)
-        let next = try await FastingTimer.nextFast(store: store)
+        let next = try await FastingTimer.state(store: store, now: 1_766_000_000)
         XCTAssertEqual(next.targetMinutes, 16 * 60)
         XCTAssertEqual(next.reminder, end + 8 * 3600)
         var settings = FastingTimer.Automation()
         settings.targetHours = 17
         try await FastingTimer.configure(settings, store: store)
-        let revised = try await FastingTimer.nextFast(store: store)
+        let revised = try await FastingTimer.state(store: store, now: 1_766_000_000)
         XCTAssertEqual(revised.targetMinutes, 17 * 60)
         XCTAssertEqual(revised.reminder, end + 7 * 3600)
         XCTAssertTrue(FastingTimer.targetHours(defaultMinutes: revised.targetMinutes).contains(17))
