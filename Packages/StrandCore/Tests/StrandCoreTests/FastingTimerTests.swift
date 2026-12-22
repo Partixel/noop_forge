@@ -394,10 +394,31 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(question?.mealAt, snack.loggedAt)
     }
 
-    func testHistoryIncludesBothEndpointsAcrossRollover() async throws {
+    func testHistoryShowsAnEditedFastThatEndedBeforeFoodDayRollover() async throws {
+        let store = try await WhoopStore.inMemory()
+        let today = try XCTUnwrap(StoreReader.localDay(fromKey: "2026-01-15"))
+        let midnight = Int(today.timeIntervalSince1970)
+        let now = midnight + 14 * 3600
+        let fast = try await FastingTimer.start(store: store, now: midnight - 10 * 3600, targetMinutes: 720)
+        let edited = try await FastingTimer.edit(store: store, id: fast.id, start: midnight - 10 * 3600,
+                                                end: nil, now: now)
+        XCTAssertTrue(edited)
+
+        for day in ["2026-01-14", "2026-01-15"] {
+            let history = try await FastingTimer.history(store: store, day: day)
+            XCTAssertEqual(history.map(\.id), [fast.id])
+            XCTAssertEqual(history.first?.endTs, midnight + 2 * 3600)
+        }
+        let deleted = await FastingTimer.delete(store: store, id: fast.id)
+        XCTAssertTrue(deleted)
+        let history = try await FastingTimer.history(store: store, day: "2026-01-15")
+        XCTAssertTrue(history.isEmpty)
+    }
+
+    func testHistoryIncludesBothEndpointsAcrossMidnight() async throws {
         let store = try await WhoopStore.inMemory()
         let date = try XCTUnwrap(StoreReader.localDay(fromKey: "2026-01-15"))
-        let boundary = Int(date.timeIntervalSince1970) + LogicalDay.rolloverHour * 3600
+        let boundary = Int(date.timeIntervalSince1970)
         let fast = try await FastingTimer.start(store: store, now: boundary - 3600, targetMinutes: 960)
         try await FastingTimer.stop(store: store, at: boundary - 1)
         let previous = try await FastingTimer.history(store: store, day: "2026-01-14")
