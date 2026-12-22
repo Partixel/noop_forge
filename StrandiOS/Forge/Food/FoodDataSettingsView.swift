@@ -44,7 +44,7 @@ struct FoodDataSettingsView: View {
                             .foregroundStyle(ForgeColor.secondary)
                     }
                 }
-                FastingSettingsSection()
+                FastingSettingsSection(remindersDenied: $remindersDenied)
                 Section {
                     Picker("Branded products", selection: $modeRaw) {
                         Text("Off").tag(FoodProductDataMode.none.rawValue)
@@ -94,8 +94,6 @@ struct FoodDataSettingsView: View {
                         .onChange(of: morningOn) { _, on in apply(FoodReminders.morningKey, on: on) }
                     Toggle("Evening reminder", isOn: $eveningOn)
                         .onChange(of: eveningOn) { _, on in apply(FoodReminders.eveningKey, on: on) }
-                    FastReminderRows(start: true, denied: $remindersDenied)
-                    FastReminderRows(start: false, denied: $remindersDenied)
                     Toggle("Warn while logging", isOn: $warnOn)
                 } header: {
                     Text("Reminders")
@@ -202,6 +200,7 @@ private struct FastReminderRows: View {
 
 private struct FastingSettingsSection: View {
     @EnvironmentObject private var repo: Repository
+    @Binding var remindersDenied: Bool
     @State private var settings = FastingTimer.Automation()
     @State private var stored: FastingTimer.Automation?
     @State private var saving = false
@@ -223,7 +222,9 @@ private struct FastingSettingsSection: View {
                     LabeledContent("Time before bedtime") { Text("\(settings.leadMinutes) min") }
                 }
             }
+            FastReminderRows(start: true, denied: $remindersDenied)
             Toggle("End a fast when I log food", isOn: $settings.endWithFood)
+            FastReminderRows(start: false, denied: $remindersDenied)
         }
         .disabled(stored == nil || saving)
         .task {

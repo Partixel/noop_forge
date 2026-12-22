@@ -1799,9 +1799,11 @@ private fun FastingSettings() {
             GoalStepper(stringResource(R.string.fast_bed_lead), stringResource(R.string.forge_plan_minutes, lead),
                 { save(current.copy(leadMinutes = lead - 15)) }, { save(current.copy(leadMinutes = lead + 15)) })
         }
+        FastReminderRows(start = true)
         ForgeToggleRow(stringResource(R.string.fast_end_food), null, current.endWithFood, !saving) {
             save(current.copy(endWithFood = it))
         }
+        FastReminderRows(start = false)
     }
 }
 

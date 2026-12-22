@@ -22,6 +22,7 @@ import com.noop.ui.InactivityPrefs
 import com.noop.ui.NoopPrefs
 import com.noop.ui.WorkoutVoice
 import com.noop.ui.WorkoutVoicePrefs
+import com.noop.core.CoreFasting
 import com.noop.ui.forge.FoodReminderWorker
 import com.noop.ui.forge.FoodReminders
 import com.noop.ui.forge.RestNotification
@@ -103,8 +104,11 @@ internal object NoopWristChannels {
         CoachReminders.CHANNEL_ID -> !NoopPrefs.coachEnabled(context) ||
             (!CoachReminders.checkIn(context).enabled && !CoachReminders.planRemindersEnabled(context))
         FertileReminderWorker.CHANNEL -> !NoopPrefs.cycleTracking(context) || !CyclePagePrefs.reminder(context)
-        FoodReminderWorker.CHANNEL ->
-            !FoodReminders.on(context, FoodReminders.MORNING) && !FoodReminders.on(context, FoodReminders.EVENING)
+        FoodReminderWorker.CHANNEL -> {
+            val prefs = NoopPrefs.of(context)
+            !FoodReminders.on(context, FoodReminders.MORNING) && !FoodReminders.on(context, FoodReminders.EVENING) &&
+                !prefs.getBoolean(CoreFasting.START, false) && !prefs.getBoolean(CoreFasting.END, false)
+        }
         GoalNoticeNotifier.CHANNEL_ID -> GoalNoticeNotifier.Kind.entries.none { GoalNoticeNotifier.isOn(context, it) } &&
             GoalNoticeNotifier.PeriodKind.entries.none { GoalNoticeNotifier.isOn(context, it) }
         IllnessAlertNotifier.CHANNEL_ID -> !NoopPrefs.illnessWatch(context)

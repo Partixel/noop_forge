@@ -578,29 +578,32 @@ private fun CoachContactShortcut() {
 }
 
 @Composable
-internal fun FoodReminderRows() {
+internal fun FastReminderRows(start: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = com.noop.ui.NoopPrefs.of(context)
-    for ((key, label) in listOf(
-        CoreFasting.START to R.string.fast_start_alert,
-        CoreFasting.END to R.string.fast_end_alert,
-    )) {
-        var enabled by remember(key) { mutableStateOf(prefs.getBoolean(key, false)) }
-        var minutes by remember(key) { mutableStateOf(prefs.getInt("$key.minutes", 15)) }
-        fun save(on: Boolean, lead: Int) {
-            enabled = on
-            minutes = lead.coerceIn(0, 720)
-            prefs.edit().putBoolean(key, enabled).putInt("$key.minutes", minutes).apply()
-            scope.launch(Dispatchers.IO) { FastingStartWorker.refresh(context) }
-        }
-        val toggle = rememberNotificationToggle(change = { save(it, minutes) })
-        ToggleRow(stringResource(label), null, enabled, onChange = toggle)
-        if (enabled) {
-            GoalStepper(stringResource(R.string.fast_alert_lead), stringResource(R.string.forge_plan_minutes, minutes),
-                { save(true, minutes - 5) }, { save(true, minutes + 5) })
-        }
+    val key = if (start) CoreFasting.START else CoreFasting.END
+    val label = if (start) R.string.fast_start_alert else R.string.fast_end_alert
+    var enabled by remember(key) { mutableStateOf(prefs.getBoolean(key, false)) }
+    var minutes by remember(key) { mutableStateOf(prefs.getInt("$key.minutes", 15)) }
+    fun save(on: Boolean, lead: Int) {
+        enabled = on
+        minutes = lead.coerceIn(0, 720)
+        prefs.edit().putBoolean(key, enabled).putInt("$key.minutes", minutes).apply()
+        scope.launch(Dispatchers.IO) { FastingStartWorker.refresh(context) }
     }
+    val toggle = rememberNotificationToggle(change = { save(it, minutes) })
+    ToggleRow(stringResource(label), null, enabled, onChange = toggle)
+    if (enabled) {
+        GoalStepper(stringResource(R.string.fast_alert_lead), stringResource(R.string.forge_plan_minutes, minutes),
+            { save(true, minutes - 5) }, { save(true, minutes + 5) })
+        WristChannelShortcut(FoodReminderWorker.CHANNEL)
+    }
+}
+
+@Composable
+internal fun FoodReminderRows() {
+    val context = LocalContext.current
     val prompt = rememberNotificationToggle()
     for ((key, label) in listOf(
         FoodReminders.MORNING to R.string.food_reminder_morning,
