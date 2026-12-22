@@ -164,6 +164,26 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(state.alerts.map(\.fire), [now - 3600 + 16 * 3600])
     }
 
+    func testEditingStartFinishesOnlyWhenTheNewTargetHasPassed() async throws {
+        let now = 1_766_000_000
+        let store = try await WhoopStore.inMemory()
+        let fast = try await FastingTimer.start(store: store, now: now - 900, targetMinutes: 60)
+
+        let atTarget = try await FastingTimer.edit(store: store, id: fast.id, start: now - 3600, end: nil, now: now)
+        XCTAssertTrue(atTarget)
+        let running = try await store.runningFast()
+        XCTAssertEqual(running?.id, fast.id)
+
+        let finished = try await FastingTimer.edit(store: store, id: fast.id, start: now - 7200, end: nil, now: now)
+        XCTAssertTrue(finished)
+        let state = try await FastingTimer.state(store: store, now: now, endLead: 0)
+        XCTAssertNil(state.running)
+        XCTAssertTrue(state.alerts.isEmpty)
+        let latest = try await store.latestFast()
+        XCTAssertEqual(latest?.id, fast.id)
+        XCTAssertEqual(latest?.endTs, now - 3600)
+    }
+
     func testZeroLeadRemindersFireAtTheStartAndTargetEnd() {
         let start = 1_766_000_000
         let due = start + 900

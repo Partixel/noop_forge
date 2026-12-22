@@ -329,7 +329,7 @@ public enum FastingTimer {
 
     public static func edit(store: WhoopStore, id: String, start: Int, end: Int?, now: Int) async throws -> Bool {
         guard start > 0, start <= now else { return false }
-        guard let end else { return try await store.editRunningFastStart(id: id, start: start) }
+        guard let end else { return try await store.editRunningFastStart(id: id, start: start, now: now) }
         guard end <= now, end - start >= minimumSeconds else { return false }
         return try await store.editEndedFast(id: id, start: start, end: end)
     }
