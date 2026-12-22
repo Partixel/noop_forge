@@ -430,10 +430,8 @@ struct StrandiOSApp: App {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
                     Task {
-                        if await ForgeFastingModel.shared.refreshZone(repo: model.repo) {
-                            await FoodReminders.replan(repo: model.repo, profile: Repository.analyticsProfile(model.profile),
-                                                       windowRefreshed: true)
-                        }
+                        await ForgeFastingModel.shared.refreshClock(repo: model.repo,
+                            profile: Repository.analyticsProfile(model.profile))
                     }
                 }
                 // A weigh-in recorded anywhere in the app mirrors into Health under its own day.
@@ -676,10 +674,8 @@ struct StrandiOSApp: App {
                 // The food reminders are single notifications planned with their words; plan them again from
                 // the log as it now stands, so they keep coming without the Nutrition tab being opened.
                 Task {
-                    let refreshed = await ForgeFastingModel.shared.refreshZone(repo: model.repo)
-                    if !refreshed { await ForgeFastingModel.shared.load(repo: model.repo) }
-                    await FoodReminders.replan(repo: model.repo, profile: Repository.analyticsProfile(model.profile),
-                                               windowRefreshed: refreshed)
+                    await ForgeFastingModel.shared.refreshClock(repo: model.repo,
+                        profile: Repository.analyticsProfile(model.profile), foreground: true)
                 }
                 // The Studio's session notes likewise: the plan's rows may have moved while the app was away.
                 Task { await StudioReminderScheduler.replan(repo: model.repo) }

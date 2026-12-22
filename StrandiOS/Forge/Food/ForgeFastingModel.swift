@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 import StrandCore
 import WhoopStore
+import StrandAnalytics
 
 /// The fasting timer on the iPhone (Forge wave 2): one shared model, so the Nutrition card, the Log sheet, the
 /// timeline and the Live Activity show the one fast the core stores. Every rule is the core's (`FastingTimer`);
@@ -30,13 +31,40 @@ final class ForgeFastingModel: ObservableObject {
 
     private init() {}
 
-    func refreshZone(repo: Repository) async -> Bool {
-        let now = Date()
+    private var clockRefresh: (zone: TimeZone, task: Task<Void, Never>)?
+    private var replanOnForeground = false
+
+    func refreshClock(repo: Repository, profile: UserProfile, foreground: Bool = false) async {
         let calendar = Calendar.current
+        if let pending = clockRefresh {
+            if pending.zone == calendar.timeZone {
+                replanOnForeground = replanOnForeground || foreground
+                await pending.task.value
+            } else {
+                await pending.task.value
+                await refreshClock(repo: repo, profile: profile, foreground: foreground)
+            }
+            return
+        }
+        replanOnForeground = foreground
+        let task = Task {
+            let refreshed = await refreshZone(repo: repo, calendar: calendar)
+            if refreshed || replanOnForeground {
+                await FoodReminders.replan(repo: repo, profile: profile, windowRefreshed: refreshed)
+            }
+            if !refreshed && replanOnForeground { await load(repo: repo) }
+            clockRefresh = nil
+        }
+        clockRefresh = (calendar.timeZone, task)
+        await task.value
+    }
+
+    private func refreshZone(repo: Repository, calendar: Calendar) async -> Bool {
+        let now = Date()
         guard let store = await repo.storeHandle(),
               (try? await SleepWindowRead.observeZone(store: store, zone: calendar.timeZone,
                   now: Int(now.timeIntervalSince1970))) == true else { return false }
-        await SleepWindowProvider.refresh(repo: repo, now: now, calendar: calendar)
+        await SleepWindowProvider.refresh(reader: repo.storeReader(store), now: now, calendar: calendar)
         await changed(store, calendar: calendar)
         return true
     }

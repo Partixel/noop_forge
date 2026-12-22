@@ -23,12 +23,17 @@ enum SleepWindowProvider {
     @MainActor @discardableResult
     static func refresh(repo: Repository, now: Date = Date(), calendar: Calendar = .current) async -> SleepWindow {
         guard let store = await repo.storeHandle() else { return current }
-        let window = await SleepWindowRead.current(reader: repo.storeReader(store), now: Int(now.timeIntervalSince1970),
+        return await refresh(reader: repo.storeReader(store), now: now, calendar: calendar)
+    }
+
+    @MainActor @discardableResult
+    static func refresh(reader: StoreReader, now: Date, calendar: Calendar) async -> SleepWindow {
+        let window = await SleepWindowRead.current(reader: reader, now: Int(now.timeIntervalSince1970),
                                                    alarmWakeMinute: alarmWakeMinute(on: now),
                                                    sleepNeedMinutes: WindDownNudge.sleepNeedMinutes, calendar: calendar)
         lock.lock(); cached = (Repository.localDayKey(now), calendar.timeZone, window); lock.unlock()
         // The quiet hours' "end when awake" reads the same nights (PR #124).
-        await QuietHoursReader.refreshConfirmedWake(reader: repo.storeReader(store), now: now)
+        await QuietHoursReader.refreshConfirmedWake(reader: reader, now: now)
         // The coach's notes keep to the same night (`ForgeCoachNotes.night`).
         ForgeCoachNotes.night = QuietHoursReader.times()
         return window

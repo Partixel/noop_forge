@@ -95,13 +95,14 @@ internal object QuietHoursDnd {
     // Re-arm after a force stop and warm the sleep window before a main-thread wrist alert.
     fun restore(context: Context) {
         if (NotifPrefs.getBool(context, OPT_IN, false)) {
-            refresh(context)
+            refresh(context, checkZone = true)
         } else if (NotifPrefs.getBool(context, NotifPrefs.QUIET, false) && WristAlertPolicy.followsSleep(context)) {
             worker.execute {
                 WristAlertPolicy.quietWindow(context)
                 QuietWakeFacts.configure(context)
             }
         }
+        if (!NotifPrefs.getBool(context, OPT_IN, false)) checkZone(context)
     }
 
     // Only coalesce UI edits. Broadcast receivers must always get their completion callback.
@@ -113,14 +114,14 @@ internal object QuietHoursDnd {
     }
 
     @Synchronized
-    fun refresh(context: Context, finished: () -> Unit = {}) {
+    fun refresh(context: Context, checkZone: Boolean = false, finished: () -> Unit = {}) {
         val app = context.applicationContext
         pendingEdit?.cancel(false)
         pendingEdit = null
         worker.execute {
             try {
                 val zone = java.time.ZoneId.systemDefault().id
-                updateZone(app, zone)
+                if (checkZone) updateZone(app, zone)
                 updateRule(app, zone)
             } finally {
                 finished()
@@ -128,21 +129,21 @@ internal object QuietHoursDnd {
         }
     }
 
-    fun checkZone(context: Context) {
+    fun checkZone(context: Context, refreshFasting: Boolean = false) {
         val app = context.applicationContext
         worker.execute {
             val zone = java.time.ZoneId.systemDefault().id
-            if (updateZone(app, zone)) updateRule(app, zone)
+            if (updateZone(app, zone, refreshFasting)) updateRule(app, zone)
         }
     }
 
     // Accessed only on worker. A persisted zone can outlive a failed scheduling refresh.
     private var retryFastingRefresh = false
 
-    private fun updateZone(context: Context, zone: String): Boolean {
+    private fun updateZone(context: Context, zone: String, refreshFasting: Boolean = false): Boolean {
         val changed = runCatching { com.noop.core.CoreRhythm.observeZone(context, zone) }.getOrNull()
             ?: return false
-        if (changed || retryFastingRefresh) {
+        if (changed || retryFastingRefresh || refreshFasting) {
             retryFastingRefresh = !runCatching { com.noop.ui.forge.FastingStartWorker.refresh(context, zone = zone) }
                 .onFailure { android.util.Log.w("QuietHours", "Could not refresh fasting schedule", it) }
                 .getOrDefault(false)
@@ -225,6 +226,10 @@ class QuietHoursProvider : ConditionProviderService() {
 class QuietHoursReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val result = goAsync()
-        QuietHoursDnd.refresh(context) { result.finish() }
+        val checkZone = when (intent.action) {
+            Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> true
+            else -> false
+        }
+        QuietHoursDnd.refresh(context, checkZone = checkZone) { result.finish() }
     }
 }
