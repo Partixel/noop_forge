@@ -74,9 +74,9 @@ enum CoreFasting {
             case "fasting.answer":
                 return outcome(try await FastingTimer.answer(store: store, endFast: (args["end"] as? NSNumber)?.boolValue ?? false, now: now))
             case "fasting.edit":
-                guard let id = args["id"] as? String, let start = int("start"), let end = int("end")
+                guard let id = args["id"] as? String, let start = int("start")
                 else { return #"{"error":"args"}"# }
-                return CoreRead.json(["ok": try await FastingTimer.edit(store: store, id: id, start: start, end: end, now: now)])
+                return CoreRead.json(["ok": try await FastingTimer.edit(store: store, id: id, start: start, end: int("end"), now: now)])
             case "fasting.delete":
                 guard let id = args["id"] as? String else { return #"{"error":"args"}"# }
                 return CoreRead.json(["ok": await FastingTimer.delete(store: store, id: id)])

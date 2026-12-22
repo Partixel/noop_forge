@@ -108,7 +108,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                              onManualChange: (Pair<Boolean, Int>) -> Unit) {
     val context = LocalContext.current
     var hidden by remember { mutableStateOf(emptySet<String>()) }
-    var editing by remember { mutableStateOf<CoreFasting.Line?>(null) }
+    var editing by remember { mutableStateOf<FastEdit?>(null) }
 
     ForgeCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space3)) {
@@ -141,7 +141,9 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                     s.reminder?.let { NextFastCountdown(it) }
                 }
             } else if (today && running != null) {
-                FastingRunning(running, s.choicesHours, onEnd = {
+                FastingRunning(running, s.choicesHours, onEdit = {
+                    editing = FastEdit(running.id, running.startTs, null)
+                }, onEnd = {
                     val offset = cardOffset()
                     scope.launch {
                         val result = updateFast(context) { CoreFasting.stop(context) }
@@ -153,7 +155,7 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
             }
             s.ended.filter { it.id !in hidden }.forEachIndexed { index, line ->
                 if (today || index > 0) HorizontalDivider(color = Forge.colors.divider, thickness = 0.5.dp)
-                FastingEndedRow(line, onEdit = { editing = line }) {
+                FastingEndedRow(line, onEdit = { editing = FastEdit(line.id, line.startTs, line.endTs) }) {
                     hidden = hidden + line.id
                     undo.offer(context.getString(R.string.w23_deleted_fast, line.durationText),
                                failure = context.getString(R.string.w23_not_deleted_fast),
@@ -193,7 +195,7 @@ private fun FastStartRow(label: String, value: String) {
 
 /** The running fast: since when, the time fasted ticking, End, the length and target end time. */
 @Composable
-private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>, onEnd: () -> Unit, onLength: (Int?) -> Unit) {
+private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>, onEnd: () -> Unit, onLength: (Int?) -> Unit, onEdit: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
     LaunchedEffect(running.id) { while (true) { now = System.currentTimeMillis() / 1000; delay(1000) } }
     val elapsed = (now - running.startTs).coerceAtLeast(0)
@@ -206,6 +208,9 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
                 Text(stringResource(R.string.w23_fasting_since, startText), style = Forge.type.footnote,
                      color = Forge.colors.textSecondary)
                 Text(clockDuration(elapsed), style = Forge.type.title1, color = Forge.colors.text)
+            }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit), tint = Forge.colors.textSecondary)
             }
             FastingPill(stringResource(R.string.w23_end_fast), Icons.Rounded.Stop, onClick = onEnd)
         }
@@ -236,12 +241,14 @@ private fun FastingEndedRow(line: CoreFasting.Line, onEdit: () -> Unit, onDelete
     }
 }
 
+private data class FastEdit(val id: String, val startTs: Long, val endTs: Long?)
+
 @Composable
-private fun FastEditor(line: CoreFasting.Line, dismiss: () -> Unit) {
+private fun FastEditor(line: FastEdit, dismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var start by remember { mutableLongStateOf(line.startTs) }
-    var end by remember { mutableLongStateOf(line.endTs) }
+    var end by remember { mutableLongStateOf(line.endTs ?: line.startTs) }
     var failed by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     AlertDialog(
@@ -250,7 +257,9 @@ private fun FastEditor(line: CoreFasting.Line, dismiss: () -> Unit) {
         text = {
             Column {
                 FastDateTime(stringResource(R.string.w23_start), start) { start = it; failed = false }
-                FastDateTime(stringResource(R.string.forge_as_end), end) { end = it; failed = false }
+                if (line.endTs != null) {
+                    FastDateTime(stringResource(R.string.forge_as_end), end) { end = it; failed = false }
+                }
                 if (failed) Text(stringResource(R.string.fast_edit_error))
             }
         },
@@ -258,7 +267,7 @@ private fun FastEditor(line: CoreFasting.Line, dismiss: () -> Unit) {
             TextButton(enabled = !saving, onClick = {
                 saving = true
                 scope.launch {
-                    val saved = updateFast(context) { CoreFasting.edit(context, line.id, start, end) }
+                    val saved = updateFast(context) { CoreFasting.edit(context, line.id, start, end.takeIf { line.endTs != null }) }
                     saving = false
                     if (saved) dismiss() else failed = true
                 }

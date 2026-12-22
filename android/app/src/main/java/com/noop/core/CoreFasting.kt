@@ -99,7 +99,7 @@ object CoreFasting {
             .also { CoreShadow.noteDataChanged() }
     }
 
-    fun edit(context: Context, id: String, start: Long, end: Long): Boolean {
+    fun edit(context: Context, id: String, start: Long, end: Long?): Boolean {
         CoreRead.open(context)
         val args = JSONObject().put("id", id).put("start", start).put("end", end)
         return (obj("fasting.edit", args)?.optBoolean("ok") == true).also { if (it) CoreShadow.noteDataChanged() }

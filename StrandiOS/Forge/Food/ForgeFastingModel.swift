@@ -98,10 +98,10 @@ final class ForgeFastingModel: ObservableObject {
         await changed(store)
     }
 
-    func edit(_ line: FastingTimer.Line, start: Date, end: Date, repo: Repository) async -> Bool {
+    func edit(id: String, start: Date, end: Date?, repo: Repository) async -> Bool {
         guard let store = await repo.storeHandle(),
-              (try? await FastingTimer.edit(store: store, id: line.id, start: Int(start.timeIntervalSince1970),
-                                            end: Int(end.timeIntervalSince1970), now: Int(Date().timeIntervalSince1970))) == true
+              (try? await FastingTimer.edit(store: store, id: id, start: Int(start.timeIntervalSince1970),
+                                            end: end.map { Int($0.timeIntervalSince1970) }, now: Int(Date().timeIntervalSince1970))) == true
         else { return false }
         await changed(store)
         return true

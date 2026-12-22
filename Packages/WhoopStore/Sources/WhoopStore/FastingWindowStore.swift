@@ -118,6 +118,20 @@ extension WhoopStore {
         }
     }
 
+    /// Move the start of a running fast without changing its target or overlapping a completed fast.
+    public func editRunningFastStart(id: String, start: Int) throws -> Bool {
+        try syncWrite { db in
+            try db.execute(sql: """
+                UPDATE fastingWindow SET startTs = ?,
+                    mealAt = CASE WHEN mealAt < ? THEN NULL ELSE mealAt END
+                WHERE id = ? AND endTs IS NULL AND NOT EXISTS (
+                    SELECT 1 FROM fastingWindow WHERE id != ? AND (endTs IS NULL OR endTs > ?)
+                )
+                """, arguments: [start, start, id, id, start])
+            return db.changesCount == 1
+        }
+    }
+
     /// Update only a completed fast. Check for overlap in the same transaction as the edit.
     public func editEndedFast(id: String, start: Int, end: Int) throws -> Bool {
         try syncWrite { db in

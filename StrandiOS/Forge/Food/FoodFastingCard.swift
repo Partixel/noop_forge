@@ -15,7 +15,7 @@ struct FoodFastingCard: View {
     let lines: [FastingTimer.Line]
     let onManualChange: (Bool, CGFloat) -> Void
     @State private var cardTop: CGFloat = 0
-    @State private var editing: FastingTimer.Line?
+    @State private var editing: FastEdit?
     @EnvironmentObject private var repo: Repository
     /// An override for one manual fast, including an explicit choice of no target.
     @State private var nextTarget: Int??
@@ -105,6 +105,11 @@ struct FoodFastingCard: View {
                         .font(ForgeFont.figure(28)).foregroundStyle(ForgeColor.text)
                 }
                 Spacer(minLength: 8)
+                Button { editing = FastEdit(id: fast.id, startTs: fast.startTs, endTs: nil) } label: {
+                    Image(systemName: "pencil")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Edit"))
                 ForgeChip(title: String(localized: "End fast"), systemImage: "stop.fill", prominent: true,
                       tint: ForgeColor.nutritionInk) {
                     let offset = cardTop
@@ -133,7 +138,7 @@ struct FoodFastingCard: View {
                     .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
             }
             Spacer(minLength: 8)
-            Button { editing = line } label: {
+            Button { editing = FastEdit(id: line.id, startTs: line.startTs, endTs: line.endTs) } label: {
                 Image(systemName: "pencil").foregroundStyle(ForgeColor.secondary)
                     .frame(width: 44, height: 44)
             }
@@ -179,26 +184,32 @@ struct FoodFastingCard: View {
     }
 }
 
+private struct FastEdit: Identifiable {
+    let id: String
+    let startTs: Int
+    let endTs: Int?
+}
+
 private struct FastEditor: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var repo: Repository
-    let line: FastingTimer.Line
+    let line: FastEdit
     @State private var start: Date
     @State private var end: Date
     @State private var saving = false
     @State private var failed = false
 
-    init(line: FastingTimer.Line) {
+    init(line: FastEdit) {
         self.line = line
         _start = State(initialValue: Date(timeIntervalSince1970: TimeInterval(line.startTs)))
-        _end = State(initialValue: Date(timeIntervalSince1970: TimeInterval(line.endTs)))
+        _end = State(initialValue: Date(timeIntervalSince1970: TimeInterval(line.endTs ?? line.startTs)))
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 DatePicker("Start", selection: $start, in: ...Date.now)
-                DatePicker("End", selection: $end, in: ...Date.now)
+                if line.endTs != nil { DatePicker("End", selection: $end, in: ...Date.now) }
                 if failed { Text("Check the times. Fasts must last at least one minute, end by now and never overlap.") }
             }
             .navigationTitle("Fasting")
@@ -208,7 +219,8 @@ private struct FastEditor: View {
                     Button("Save") {
                         saving = true
                         Task {
-                            let saved = await ForgeFastingModel.shared.edit(line, start: start, end: end, repo: repo)
+                            let saved = await ForgeFastingModel.shared.edit(id: line.id, start: start,
+                                                                           end: line.endTs == nil ? nil : end, repo: repo)
                             saving = false
                             if saved { dismiss() } else { failed = true }
                         }
