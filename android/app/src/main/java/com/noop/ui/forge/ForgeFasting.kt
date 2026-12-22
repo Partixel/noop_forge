@@ -207,8 +207,10 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.w23_fasting_since, startText), style = Forge.type.footnote,
                      color = Forge.colors.textSecondary)
-                Text(clockDuration(elapsed), style = Forge.type.title1, color = Forge.colors.text)
+                Text(clockDuration(elapsed), style = Forge.type.title1, color = Forge.colors.text, maxLines = 1)
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onEdit) {
                 Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit), tint = Forge.colors.textSecondary)
             }

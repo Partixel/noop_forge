@@ -103,8 +103,11 @@ struct FoodFastingCard: View {
                         .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
                     Text(timerInterval: start...Date.distantFuture, countsDown: false)
                         .font(ForgeFont.figure(28)).foregroundStyle(ForgeColor.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
-                Spacer(minLength: 8)
+            }
+            HStack(spacing: 12) {
                 Button { editing = FastEdit(id: fast.id, startTs: fast.startTs, endTs: nil) } label: {
                     Image(systemName: "pencil")
                 }
