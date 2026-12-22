@@ -42,17 +42,16 @@ object CoreRhythm {
         com.noop.alarm.SmartAlarmStore.from(context).targetFor(tomorrow.get(Calendar.DAY_OF_WEEK))
     }.getOrNull()
 
-    @Synchronized
-    fun observeZone(context: Context): Boolean {
+    fun observeZone(context: Context, zone: String): Boolean? {
         CoreRead.open(context)
-        val args = JSONObject().put("timeZone", java.time.ZoneId.systemDefault().id)
-        val changed = call("notify.observeZone", args)?.optBoolean("changed") == true
+        val args = JSONObject().put("timeZone", zone)
+        val changed = call("notify.observeZone", args)?.optBoolean("changed") ?: return null
         if (changed) cachedTimes = null
         return changed
     }
 
-    internal fun sleepArgs(context: Context) = JSONObject().apply {
-        put("timeZone", java.time.ZoneId.systemDefault().id)
+    internal fun sleepArgs(context: Context, zone: String = java.time.ZoneId.systemDefault().id) = JSONObject().apply {
+        put("timeZone", zone)
         tomorrowWake(context)?.let { put("alarmWakeMinute", it) }
         put("sleepNeedMinutes", com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes)
     }
@@ -71,14 +70,14 @@ object CoreRhythm {
         val times: String?, val start: Int?, val end: Int?, val wake: Int?, val sleepNeed: Int, val zone: String,
     )
 
-    private fun quietKey(context: Context): QuietKey {
+    private fun quietKey(context: Context, zone: String = java.time.ZoneId.systemDefault().id): QuietKey {
         val notif = context.applicationContext.getSharedPreferences(NOTIF_FILE, Context.MODE_PRIVATE)
         return QuietKey(
             NoopPrefs.of(context).getString(KEY_QUIET_TIMES, null),
             if (notif.contains(QUIET_START)) notif.getInt(QUIET_START, 22 * 60) else null,
             if (notif.contains(QUIET_END)) notif.getInt(QUIET_END, 7 * 60) else null,
             tomorrowWake(context),
-            com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes, java.time.ZoneId.systemDefault().id,
+            com.noop.alarm.WindDownStore.from(context).sleepNeedMinutes, zone,
         )
     }
 
@@ -128,8 +127,8 @@ object CoreRhythm {
      * wearer set their own. Kept for ten minutes per setting, since wrist alerts can arrive in bursts; null when the
      * core cannot answer.
      */
-    fun quietTimes(context: Context): Pair<Int, Int>? {
-        val key = quietKey(context)
+    fun quietTimes(context: Context, zone: String = java.time.ZoneId.systemDefault().id): Pair<Int, Int>? {
+        val key = quietKey(context, zone)
         val now = android.os.SystemClock.elapsedRealtime()
         val cached = cachedTimes
         if (cached != null && cached.first == key && now - cached.second < 10 * 60_000L) return cached.third

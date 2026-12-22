@@ -44,10 +44,14 @@ public struct UsualSleepWindow: Equatable, Sendable {
             result.timeZone = zoneAt(timestamp)
             return result
         }
-        var longestByWakeDay: [Int: (start: Int, end: Int)] = [:]
+        // Group by the local date even when consecutive nights were recorded in different zones.
+        var longestByWakeDay: [Date: (start: Int, end: Int)] = [:]
         for night in nights where night.end <= cutoff && night.end - night.start >= minimumNightSeconds {
             let wake = Date(timeIntervalSince1970: TimeInterval(night.end))
-            guard let wakeDay = local(night.end).ordinality(of: .day, in: .era, for: wake) else { continue }
+            let localCalendar = local(night.end)
+            let startOfDay = localCalendar.startOfDay(for: wake)
+            let wakeDay = zoneAt == nil ? startOfDay
+                : startOfDay.addingTimeInterval(Double(localCalendar.timeZone.secondsFromGMT(for: startOfDay)))
             if let kept = longestByWakeDay[wakeDay], kept.end - kept.start >= night.end - night.start { continue }
             longestByWakeDay[wakeDay] = night
         }

@@ -49,10 +49,11 @@ object CoreFasting {
     }
 
     /** The running fast, the pending meal question, the configured length and the fasts that ended in the last [days]. */
-    fun state(context: Context, days: Int = 0, day: String? = null): State? {
+    fun state(context: Context, days: Int = 0, day: String? = null,
+              zone: String = java.time.ZoneId.systemDefault().id): State? {
         CoreRead.open(context)
         val prefs = com.noop.ui.NoopPrefs.of(context)
-        val args = CoreRhythm.sleepArgs(context).put("days", days).put("day", day)
+        val args = CoreRhythm.sleepArgs(context, zone).put("days", days).put("day", day)
         if (prefs.getBoolean(START, false)) args.put("startLead", prefs.getInt("$START.minutes", 15))
         if (prefs.getBoolean(END, false)) args.put("endLead", prefs.getInt("$END.minutes", 15))
         val o = obj("fasting.state", args) ?: return null

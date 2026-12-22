@@ -233,20 +233,28 @@ public enum FastingTimer {
     }
 
     private static func resolve(store: WhoopStore, now: Int, calendar: Calendar = .current,
-                                bedtime: () async -> Int? = { nil }) async throws
+                                retry: Bool = true, bedtime: () async -> Int? = { nil }) async throws
         -> (running: FastingWindow?, settings: Automation, due: Int?) {
+        let zones = try await store.sleepZones()
         let values = try await store.fastingSettings()
         let settings = Automation(values)
         if let running = try await store.runningFast(),
            let active = try await resolveTarget(running, autoEnd: settings.autoEnd, store: store, now: now) {
             return (active, settings, nil)
         }
-        var bed = settings.beforeBed ? Int(values["fasting.bedDue"] ?? 0) : 0
-        if settings.beforeBed, bed == 0,
+        let observedZone = SleepZones.read(zones).changes.last?.zone
+        let beforeBed = settings.beforeBed && (observedZone == nil || observedZone == calendar.timeZone)
+        var bed = beforeBed ? Int(values["fasting.bedDue"] ?? 0) : 0
+        if beforeBed, bed == 0,
            let minute = await bedtime(),
            let next = bedtimeStart(now: now, minute: minute, lead: settings.leadMinutes, calendar: calendar) {
-            bed = next
-            try await store.setCoreSetting("fasting.bedDue", Double(next))
+            if try await store.saveBedtimeDeadline(next, zones: zones, settings: values) {
+                bed = next
+            } else if retry {
+                return try await resolve(store: store, now: now, calendar: calendar, retry: false, bedtime: bedtime)
+            } else {
+                return try await resolve(store: store, now: now, calendar: calendar, retry: false)
+            }
         }
         let dinner = settings.afterDinner ? Int(values["fasting.due"] ?? 0) : 0
         for due in [dinner, bed].sorted() where due > 0 {

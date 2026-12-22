@@ -18,19 +18,18 @@ struct SleepZones: Codable, Sendable {
 
     mutating func observe(_ zone: TimeZone, now: Int, previous: JetLag.State) -> Bool {
         guard changes.last?.zone != zone, now >= (changes.last?.at ?? 0) else { return false }
+        var effectiveAt = now
         if changes.isEmpty {
             let offset = zone.secondsFromGMT(for: Date(timeIntervalSince1970: Double(now))) / 60
             if let trip = previous.trip, trip.source == .detected, trip.createdAt <= now,
                trip.destinationOffsetMinutes == offset, let home = TimeZone(secondsFromGMT: trip.homeOffsetMinutes * 60) {
                 changes.append(Change(at: 0, zone: home))
-                changes.append(Change(at: trip.createdAt, zone: zone))
-                return true
-            }
-            if let last = previous.settledOffsetMinutes, last != offset, let home = TimeZone(secondsFromGMT: last * 60) {
+                effectiveAt = trip.createdAt
+            } else if let last = previous.settledOffsetMinutes, last != offset, let home = TimeZone(secondsFromGMT: last * 60) {
                 changes.append(Change(at: 0, zone: home))
             }
         }
-        changes.append(Change(at: now, zone: zone))
+        changes.append(Change(at: effectiveAt, zone: zone))
         let cutoff = now - (UsualSleepWindow.nightsConsidered + 3) * 86400
         if let index = changes.lastIndex(where: { $0.at <= cutoff }) { changes.removeFirst(index) }
         return true

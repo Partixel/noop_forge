@@ -73,7 +73,7 @@ enum FoodReminders {
                 guard error != nil else { return }
                 Task { @MainActor in
                     // Allow a later refresh to retry this request without rescheduling the other one.
-                    scheduled?.removeAll { $0 == alert }
+                    if scheduledZone == zone { scheduled?.removeAll { $0 == alert } }
                 }
             }
         }
@@ -115,10 +115,10 @@ enum FoodReminders {
 
     /// Plans them again from the store, for the app becoming active: a reminder is a single notification, and the
     /// Food page (which also plans them when it loads) may not be opened for days. Nothing is read while both are off.
-    static func replan(repo: Repository, profile: UserProfile) async {
+    static func replan(repo: Repository, profile: UserProfile, windowRefreshed: Bool) async {
         guard morningOn || eveningOn else { return }
         // Both times come from the measured sleep window (`SleepWindow`), read before the model plans them.
-        await SleepWindowProvider.refresh(repo: repo)
+        if !windowRefreshed { await SleepWindowProvider.refresh(repo: repo) }
         // Loading the page's model plans them (`loadQuality` ends in `refresh`).
         await ForgeFoodModel().load(repo: repo, profile: profile)
     }

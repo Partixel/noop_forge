@@ -142,7 +142,7 @@ extension WhoopStore {
         try syncRead { db in try Self.sleepZones(db) }
     }
 
-    private static func sleepZones(_ db: Database) throws -> String? {
+    static func sleepZones(_ db: Database) throws -> String? {
         try String.fetchOne(db, sql: "SELECT value FROM conversationPreference WHERE key = 'sleep.zones'")
     }
 

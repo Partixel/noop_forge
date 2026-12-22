@@ -86,6 +86,24 @@ extension WhoopStore {
         }
     }
 
+    /// A clock or settings change can invalidate a deadline while the sleep window is being read.
+    public func saveBedtimeDeadline(_ deadline: Int, zones: String?, settings: [String: Double]) throws -> Bool {
+        try syncWrite { db in
+            guard try Self.sleepZones(db) == zones else { return false }
+            let keys = ["fasting.beforeBed", "fasting.lead", "fasting.bedDue"]
+            for key in keys {
+                let current = try Double.fetchOne(db, sql: "SELECT value FROM coreSetting WHERE key = ?", arguments: [key])
+                guard current == settings[key] else { return false }
+            }
+            guard try Int.fetchOne(db, sql: "SELECT 1 FROM fastingWindow WHERE endTs IS NULL LIMIT 1") == nil else {
+                return false
+            }
+            try db.execute(sql: "INSERT OR REPLACE INTO coreSetting (key, value) VALUES ('fasting.bedDue', ?)",
+                           arguments: [deadline])
+            return true
+        }
+    }
+
     /// Consume a scheduled start and insert the window together. A worker and a foreground
     /// refresh may both have read the same deadline.
     public func beginFast(_ window: FastingWindow, scheduled: Int? = nil, bedtime: Bool = false) throws -> FastingWindow? {

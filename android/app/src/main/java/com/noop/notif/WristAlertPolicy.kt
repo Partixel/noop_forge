@@ -173,10 +173,10 @@ internal object WristAlertPolicy {
     fun quiet(
         ctx: Context, atSec: Long = System.currentTimeMillis() / 1000, lead: Int = bedtimeLead(ctx),
         endWhenAwake: Boolean = endWhenAwake(ctx), extension: Int = wakeExtension(ctx), followDnd: Boolean = true,
-        enabled: Boolean? = null,
+        enabled: Boolean? = null, zone: String = java.time.ZoneId.systemDefault().id,
     ): CoreWrist.Quiet? {
         val prefs = NotifPrefs.prefs(ctx)
-        val (baseStart, baseEnd) = quietWindow(ctx)
+        val (baseStart, baseEnd) = quietWindow(ctx, zone)
         fun fact(key: String) = prefs.getLong(key, 0L).takeIf { it > 0 }
         return CoreWrist.quiet(
             enabled = enabled ?: prefs.getBoolean(NotifPrefs.QUIET, false),
@@ -184,7 +184,7 @@ internal object WristAlertPolicy {
             customSet = prefs.contains(NotifPrefs.QUIET_START) || prefs.contains(NotifPrefs.QUIET_END),
             baseStart = baseStart, baseEnd = baseEnd, lead = lead, endWhenAwake = endWhenAwake, extension = extension,
             alarmAtSec = fact(NotifPrefs.QUIET_ALARM_WAKE), awakeAtSec = fact(NotifPrefs.QUIET_CONFIRMED_WAKE),
-            dnd = followDnd && dndActive(ctx), atSec = atSec,
+            dnd = followDnd && dndActive(ctx), atSec = atSec, zone = zone,
         )
     }
 
@@ -209,8 +209,8 @@ internal object WristAlertPolicy {
      * The quiet hours' plain times from the core's one resolver (`QuietHours`): the sleep window's unless the wearer
      * set their own; the stored times when the core cannot answer.
      */
-    fun quietWindow(ctx: Context): Pair<Int, Int> =
-        runCatching { CoreRhythm.quietTimes(ctx) }.getOrNull()
+    fun quietWindow(ctx: Context, zone: String = java.time.ZoneId.systemDefault().id): Pair<Int, Int> =
+        runCatching { CoreRhythm.quietTimes(ctx, zone) }.getOrNull()
             ?: (NotifPrefs.getInt(ctx, NotifPrefs.QUIET_START, 22 * 60) to NotifPrefs.getInt(ctx, NotifPrefs.QUIET_END, 7 * 60))
 }
 
@@ -229,8 +229,8 @@ internal object QuietWakeFacts {
 
     /** Called from the DND worker even without policy access. No timer or strap polling. */
     @Synchronized
-    fun configure(context: Context) {
-        if (WristAlertPolicy.quiet(context)?.endsWhenAwake != true) {
+    fun configure(context: Context, zone: String = java.time.ZoneId.systemDefault().id) {
+        if (WristAlertPolicy.quiet(context, zone = zone)?.endsWhenAwake != true) {
             observer?.cancel()
             observer = null
             return

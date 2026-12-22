@@ -76,11 +76,13 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
         }
 
         @Synchronized
-        fun refresh(context: Context, notify: Boolean = true) {
-            val state = CoreFasting.state(context) ?: return
+        fun refresh(context: Context, notify: Boolean = true,
+                    zone: String = java.time.ZoneId.systemDefault().id): Boolean {
+            val state = CoreFasting.state(context, zone = zone) ?: return false
             reconcile(context, state)
             FastingNotification.follow(context, state.running)
             if (notify) CoreShadow.noteDataChanged()
+            return true
         }
 
         private fun reconcile(context: Context, state: CoreFasting.State, fromWorker: Boolean = false) {

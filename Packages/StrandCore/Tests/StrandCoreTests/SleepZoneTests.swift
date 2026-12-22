@@ -45,6 +45,32 @@ final class SleepZoneTests: XCTestCase {
         XCTAssertEqual(late, midnight + 19 * 3600 + 25 * 60)
     }
 
+    func testStaleBedtimeReadCannotRestoreDeadlineAfterTravel() async throws {
+        let store = try await WhoopStore.inMemory()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = home
+        _ = try await SleepWindowRead.observeZone(store: store, zone: home, now: day)
+        var settings = FastingTimer.Automation()
+        settings.beforeBed = true
+        try await FastingTimer.configure(settings, store: store)
+
+        let stale = try await FastingTimer.state(store: store, now: day, calendar: calendar) {
+            _ = try? await SleepWindowRead.observeZone(store: store, zone: self.west, now: self.day + 60)
+            return 1200
+        }
+        XCTAssertNil(stale.due)
+        let values = try await store.fastingSettings()
+        XCTAssertNil(values["fasting.bedDue"])
+        calendar.timeZone = west
+        let refreshed = try await FastingTimer.state(store: store, now: day + 60, calendar: calendar) { 1200 }
+        XCTAssertEqual(refreshed.due, day + 86400)
+
+        let changed = try await SleepWindowRead.observeZone(store: store, zone: west, now: day + 120)
+        XCTAssertFalse(changed)
+        let unchanged = try await FastingTimer.state(store: store, now: day + 120, calendar: calendar) { 1300 }
+        XCTAssertEqual(unchanged.due, refreshed.due)
+    }
+
     func testZoneChangeLeavesDinnerDeadlineAlone() async throws {
         let store = try await WhoopStore.inMemory()
         _ = try await SleepWindowRead.observeZone(store: store, zone: home, now: day)

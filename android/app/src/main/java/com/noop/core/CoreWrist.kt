@@ -26,11 +26,11 @@ object CoreWrist {
     fun quiet(
         enabled: Boolean, times: String?, customSet: Boolean, baseStart: Int, baseEnd: Int, lead: Int,
         endWhenAwake: Boolean, extension: Int, alarmAtSec: Long?, awakeAtSec: Long?, dnd: Boolean,
-        atSec: Long = System.currentTimeMillis() / 1000,
+        atSec: Long = System.currentTimeMillis() / 1000, zone: String = java.time.ZoneId.systemDefault().id,
     ): Quiet? {
         val args = JSONObject().put("enabled", enabled).put("customSet", customSet).put("baseStart", baseStart)
             .put("baseEnd", baseEnd).put("lead", lead).put("endWhenAwake", endWhenAwake).put("extension", extension)
-            .put("dnd", dnd).put("at", atSec).put("timeZone", java.time.ZoneId.systemDefault().id)
+            .put("dnd", dnd).put("at", atSec).put("timeZone", zone)
         times?.let { args.put("times", it) }
         alarmAtSec?.let { args.put("alarmAt", it) }
         awakeAtSec?.let { args.put("awakeAt", it) }

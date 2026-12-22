@@ -21,9 +21,8 @@ enum SleepWindowProvider {
 
     /// Reads the main nights from the store and keeps the window for the day.
     @MainActor @discardableResult
-    static func refresh(repo: Repository, now: Date = Date()) async -> SleepWindow {
+    static func refresh(repo: Repository, now: Date = Date(), calendar: Calendar = .current) async -> SleepWindow {
         guard let store = await repo.storeHandle() else { return current }
-        let calendar = Calendar.current
         let window = await SleepWindowRead.current(reader: repo.storeReader(store), now: Int(now.timeIntervalSince1970),
                                                    alarmWakeMinute: alarmWakeMinute(on: now),
                                                    sleepNeedMinutes: WindDownNudge.sleepNeedMinutes, calendar: calendar)

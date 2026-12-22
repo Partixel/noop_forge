@@ -30,12 +30,15 @@ final class ForgeFastingModel: ObservableObject {
 
     private init() {}
 
-    func refreshZone(repo: Repository) async {
+    func refreshZone(repo: Repository) async -> Bool {
+        let now = Date()
+        let calendar = Calendar.current
         guard let store = await repo.storeHandle(),
-              (try? await SleepWindowRead.observeZone(store: store, zone: .current,
-                  now: Int(Date().timeIntervalSince1970))) == true else { return }
-        await SleepWindowProvider.refresh(repo: repo)
-        await changed(store)
+              (try? await SleepWindowRead.observeZone(store: store, zone: calendar.timeZone,
+                  now: Int(now.timeIntervalSince1970))) == true else { return false }
+        await SleepWindowProvider.refresh(repo: repo, now: now, calendar: calendar)
+        await changed(store, calendar: calendar)
+        return true
     }
 
     func load(repo: Repository) async {
@@ -43,12 +46,12 @@ final class ForgeFastingModel: ObservableObject {
         await read(store)
     }
 
-    private func read(_ store: WhoopStore) async {
+    private func read(_ store: WhoopStore, calendar: Calendar = .current) async {
         let now = Date()
         guard let state = try? await FastingTimer.state(
             store: store, now: Int(now.timeIntervalSince1970),
             startLead: FoodReminders.fastLead(FoodReminders.fastStart),
-            endLead: FoodReminders.fastLead(FoodReminders.fastEnd),
+            endLead: FoodReminders.fastLead(FoodReminders.fastEnd), calendar: calendar,
             bedtime: { SleepWindowProvider.current.bedtimeMinute }) else { return }
         running = state.running
         defaultTargetMinutes = state.targetMinutes
@@ -73,8 +76,8 @@ final class ForgeFastingModel: ObservableObject {
         }
     }
 
-    private func changed(_ store: WhoopStore) async {
-        await read(store)
+    private func changed(_ store: WhoopStore, calendar: Calendar = .current) async {
+        await read(store, calendar: calendar)
         revision += 1
     }
 

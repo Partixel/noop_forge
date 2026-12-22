@@ -119,8 +119,9 @@ internal object QuietHoursDnd {
         pendingEdit = null
         worker.execute {
             try {
-                updateZone(app)
-                updateRule(app)
+                val zone = java.time.ZoneId.systemDefault().id
+                updateZone(app, zone)
+                updateRule(app, zone)
             } finally {
                 finished()
             }
@@ -130,32 +131,35 @@ internal object QuietHoursDnd {
     fun checkZone(context: Context) {
         val app = context.applicationContext
         worker.execute {
-            if (updateZone(app)) updateRule(app)
+            val zone = java.time.ZoneId.systemDefault().id
+            if (updateZone(app, zone)) updateRule(app, zone)
         }
     }
 
-    private fun updateZone(context: Context): Boolean {
-        val changed = runCatching { com.noop.core.CoreRhythm.observeZone(context) }.getOrDefault(false)
-        if (!changed) return false
-        WristAlertPolicy.quietWindow(context)
-        try {
-            com.noop.ui.forge.FastingStartWorker.refresh(context)
-        } catch (e: RuntimeException) {
-            android.util.Log.w("QuietHours", "Could not refresh fasting schedule", e)
+    // Accessed only on worker. A persisted zone can outlive a failed scheduling refresh.
+    private var retryFastingRefresh = false
+
+    private fun updateZone(context: Context, zone: String): Boolean {
+        val changed = runCatching { com.noop.core.CoreRhythm.observeZone(context, zone) }.getOrNull()
+            ?: return false
+        if (changed || retryFastingRefresh) {
+            retryFastingRefresh = !runCatching { com.noop.ui.forge.FastingStartWorker.refresh(context, zone = zone) }
+                .onFailure { android.util.Log.w("QuietHours", "Could not refresh fasting schedule", it) }
+                .getOrDefault(false)
         }
-        return true
+        return changed
     }
 
-    private fun updateRule(context: Context) {
+    private fun updateRule(context: Context, zone: String = java.time.ZoneId.systemDefault().id) {
         try {
-            QuietWakeFacts.configure(context)
-            sync(context)
+            QuietWakeFacts.configure(context, zone)
+            sync(context, zone)
         } catch (e: RuntimeException) {
             android.util.Log.w("QuietHours", "Could not update the automatic rule", e)
         }
     }
 
-    private fun sync(c: Context) {
+    private fun sync(c: Context, zone: String) {
         val alarms = c.getSystemService(AlarmManager::class.java)!!
         val pending = PendingIntent.getBroadcast(c, 0, Intent(c, QuietHoursReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -171,7 +175,7 @@ internal object QuietHoursDnd {
         }
         val on = NotifPrefs.getBool(c, OPT_IN, false) && NotifPrefs.getBool(c, NotifPrefs.QUIET, false)
         // The core's answer, without the phone's Do Not Disturb: this rule is what turns it on.
-        val quiet = if (on) WristAlertPolicy.quiet(c, followDnd = false) else null
+        val quiet = if (on) WristAlertPolicy.quiet(c, followDnd = false, zone = zone) else null
         val active = quiet?.quiet == true
         val next = quiet?.nextBoundaryMs
         if (next == null) {
