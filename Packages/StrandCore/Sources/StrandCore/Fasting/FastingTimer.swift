@@ -100,12 +100,15 @@ public enum FastingTimer {
     }
 
     /// Both phones resolve scheduled starts before reading the timer and its meal prompt.
-    public static func state(store: WhoopStore, now: Int, bedtime: () async -> Int? = { nil }) async throws
-        -> (running: FastingWindow?, due: Int?, targetMinutes: Int, reminder: Int?, asksToEnd: Bool) {
+    public static func state(store: WhoopStore, now: Int, startLead: Int? = nil, endLead: Int? = nil,
+                             bedtime: () async -> Int? = { nil }) async throws
+        -> (running: FastingWindow?, due: Int?, targetMinutes: Int, reminder: Int?, asksToEnd: Bool, alerts: [Reminder]) {
         let (running, settings, due) = try await resolve(store: store, now: now, bedtime: bedtime)
         let lastEnd = running == nil ? try await store.latestFast()?.endTs : nil
         let reminder = lastEnd.map { $0 + (24 - settings.targetHours) * 3600 }
-        return (running, due, settings.targetMinutes, reminder, running?.mealAt != nil && running?.endAsked == false)
+        let alerts = reminders(running: running, due: due, next: reminder, targetMinutes: settings.targetMinutes,
+                               startLead: startLead, endLead: endLead, now: now)
+        return (running, due, settings.targetMinutes, reminder, running?.mealAt != nil && running?.endAsked == false, alerts)
     }
 
     /// Starts a fast at `now` aiming for `targetMinutes` (nil: no length). A fast that already runs is returned as
@@ -139,7 +142,12 @@ public enum FastingTimer {
     /// Ends the running fast at `at` (never before its start).
     @discardableResult
     public static func stop(store: WhoopStore, at: Int) async throws -> StopOutcome {
-        guard var running = try await store.runningFast() else { return .none }
+        guard let running = try await store.runningFast() else { return .none }
+        return try await finish(running, store: store, at: at)
+    }
+
+    private static func finish(_ fast: FastingWindow, store: WhoopStore, at: Int) async throws -> StopOutcome {
+        var running = fast
         let end = max(at, running.startTs)
         guard end - running.startTs >= minimumSeconds else {
             try await store.deleteFastingWindow(id: running.id)
@@ -251,9 +259,9 @@ public enum FastingTimer {
             let times = entries.map(\.loggedAt)
             guard let first = mealTime(times, during: running, now: now) else { return }
             if settings.endWithFood {
-                try await stop(store: store, at: first)
+                _ = try await finish(running, store: store, at: first)
             } else {
-                await noteMeal(store: store, loggedAt: times, now: now)
+                try await recordMeal(first, during: running, store: store)
                 return
             }
         }
@@ -276,11 +284,16 @@ public enum FastingTimer {
     /// not asked yet is kept, so the next screen asks once whether it ended the fast. A meal from before the fast
     /// started, or a fast already asked about, changes nothing.
     public static func noteMeal(store: WhoopStore, loggedAt: [Int], now: Int) async {
-        guard let running = try? await store.runningFast(), !running.endAsked, running.mealAt == nil else { return }
+        guard let running = try? await store.runningFast() else { return }
         guard let first = mealTime(loggedAt, during: running, now: now) else { return }
+        try? await recordMeal(first, during: running, store: store)
+    }
+
+    private static func recordMeal(_ first: Int, during running: FastingWindow, store: WhoopStore) async throws {
+        guard !running.endAsked, running.mealAt == nil else { return }
         var next = running
         next.mealAt = first
-        try? await store.saveFastingWindow(next)
+        try await store.saveFastingWindow(next)
     }
 
     /// The running fast whose meal question waits to be asked, if any.
@@ -293,12 +306,11 @@ public enum FastingTimer {
     @discardableResult
     public static func answer(store: WhoopStore, endFast: Bool, now: Int) async throws -> StopOutcome {
         guard var running = try await store.runningFast() else { return .none }
-        let mealAt = running.mealAt ?? now
         running.endAsked = true
+        if endFast { return try await finish(running, store: store, at: min(running.mealAt ?? now, now)) }
         running.mealAt = nil
         try await store.saveFastingWindow(running)
-        guard endFast else { return .kept(running) }
-        return try await stop(store: store, at: min(mealAt, now))
+        return .kept(running)
     }
 
     // MARK: - Reading back

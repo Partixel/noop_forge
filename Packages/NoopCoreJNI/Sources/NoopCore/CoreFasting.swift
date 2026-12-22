@@ -45,7 +45,8 @@ enum CoreFasting {
                 }
                 return CoreRead.json(try await FastingTimer.automation(store: store))
             case "fasting.state":
-                let state = try await FastingTimer.state(store: store, now: now) {
+                let state = try await FastingTimer.state(store: store, now: now,
+                    startLead: int("startLead"), endLead: int("endLead")) {
                     await SleepWindowRead.current(reader: reader, now: now, alarmWakeMinute: int("alarmWakeMinute"),
                                                   sleepNeedMinutes: int("sleepNeedMinutes")).bedtimeMinute
                 }
@@ -57,9 +58,7 @@ enum CoreFasting {
                 } else {
                     ended = []
                 }
-                let reminders = FastingTimer.reminders(running: state.running, due: state.due, next: state.reminder,
-                    targetMinutes: state.targetMinutes, startLead: int("startLead"), endLead: int("endLead"), now: now)
-                return CoreRead.json(StateWire(due: state.due, reminders: reminders, running: state.running.map { FastingTimer.status($0, now: now) },
+                return CoreRead.json(StateWire(due: state.due, reminders: state.alerts, running: state.running.map { FastingTimer.status($0, now: now) },
                                                asksToEnd: state.asksToEnd,
                                                defaultTargetMinutes: state.targetMinutes, reminder: state.reminder,
                                                choicesHours: FastingTimer.targetHours(defaultMinutes: state.targetMinutes),

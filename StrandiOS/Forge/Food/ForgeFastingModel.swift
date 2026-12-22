@@ -36,12 +36,12 @@ final class ForgeFastingModel: ObservableObject {
 
     private func read(_ store: WhoopStore) async {
         let now = Date()
-        guard let state = try? await FastingTimer.state(store: store, now: Int(now.timeIntervalSince1970),
-                                                  bedtime: { SleepWindowProvider.current.bedtimeMinute }) else { return }
-        FoodReminders.scheduleFasts(FastingTimer.reminders(
-            running: state.running, due: state.due, next: state.reminder, targetMinutes: state.targetMinutes,
-            startLead: FoodReminders.fastLead(FoodReminders.fastStart), endLead: FoodReminders.fastLead(FoodReminders.fastEnd),
-            now: Int(now.timeIntervalSince1970)))
+        guard let state = try? await FastingTimer.state(
+            store: store, now: Int(now.timeIntervalSince1970),
+            startLead: FoodReminders.fastLead(FoodReminders.fastStart),
+            endLead: FoodReminders.fastLead(FoodReminders.fastEnd),
+            bedtime: { SleepWindowProvider.current.bedtimeMinute }) else { return }
+        FoodReminders.scheduleFasts(state.alerts)
         running = state.running
         defaultTargetMinutes = state.targetMinutes
         reminder = state.reminder

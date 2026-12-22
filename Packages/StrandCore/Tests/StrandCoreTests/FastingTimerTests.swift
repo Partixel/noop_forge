@@ -142,6 +142,33 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertTrue(FastingTimer.targetHours(defaultMinutes: revised.targetMinutes).contains(17))
     }
 
+    func testRemindersFollowScheduledStartAndManualChanges() async throws {
+        let store = try await WhoopStore.inMemory()
+        var settings = FastingTimer.Automation()
+        settings.beforeBed = true
+        try await FastingTimer.configure(settings, store: store)
+        let now = 1_766_000_000
+        let due = now + 900
+        try await store.setCoreSetting("fasting.bedDue", Double(due))
+        let pending = try await FastingTimer.state(store: store, now: now, startLead: 15, endLead: 10)
+        XCTAssertEqual(pending.alerts.map(\.fire), [now, due + 16 * 3600 - 600])
+        let active = try await FastingTimer.state(store: store, now: due, startLead: 15, endLead: 10)
+        XCTAssertEqual(active.alerts, Array(pending.alerts.dropFirst()))
+        let repeated = try await FastingTimer.state(store: store, now: due + 1, startLead: 15, endLead: 10)
+        XCTAssertEqual(repeated.alerts, active.alerts)
+        try await FastingTimer.setTarget(store: store, minutes: 720)
+        let revised = try await FastingTimer.state(store: store, now: due + 2, endLead: 5)
+        XCTAssertEqual(revised.alerts.map(\.fire), [due + 12 * 3600 - 300])
+        try await FastingTimer.setTarget(store: store, minutes: nil)
+        let untimed = try await FastingTimer.state(store: store, now: due + 3, endLead: 5)
+        XCTAssertTrue(untimed.alerts.isEmpty)
+        try await FastingTimer.stop(store: store, at: due + 120)
+        let stopped = try await FastingTimer.state(store: store, now: due + 120, startLead: 15, endLead: 5)
+        XCTAssertEqual(stopped.alerts.map(\.event), [due + 120 + 8 * 3600])
+        let disabled = try await FastingTimer.state(store: store, now: due + 120)
+        XCTAssertTrue(disabled.alerts.isEmpty)
+    }
+
     func testBedtimeDeadlineWithoutDinnerStartsOnceEvenOnLateRefresh() async throws {
         let store = try await WhoopStore.inMemory()
         var settings = FastingTimer.Automation()
