@@ -13,7 +13,8 @@ struct FoodFastingCard: View {
     let undo: ForgeUndoQueue
     let today: Bool
     let lines: [FastingTimer.Line]
-    let onManualChange: (Bool) -> Void
+    let onManualChange: (Bool, CGFloat) -> Void
+    @State private var cardTop: CGFloat = 0
     @State private var editing: FastingTimer.Line?
     @EnvironmentObject private var repo: Repository
     /// An override for one manual fast, including an explicit choice of no target.
@@ -60,6 +61,7 @@ struct FoodFastingCard: View {
             }
         }
         .forgeCard(padding: 16)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { cardTop = $0 }
         .sheet(item: $editing) { FastEditor(line: $0) }
         .onChange(of: fasting.running?.id) { _, _ in nextTarget = nil }
         .onChange(of: fasting.defaultTargetMinutes) { _, _ in nextTarget = nil }
@@ -77,9 +79,10 @@ struct FoodFastingCard: View {
             Spacer(minLength: 8)
             ForgeChip(title: String(localized: "Start"), systemImage: "play.fill", prominent: true,
                       tint: ForgeColor.nutritionInk) {
+                let offset = cardTop
                 Task {
                     await fasting.start(targetMinutes: chosenTarget, repo: repo)
-                    if fasting.running != nil { onManualChange(true) }
+                    if fasting.running != nil { onManualChange(true, offset) }
                 }
             }
         }
@@ -100,9 +103,10 @@ struct FoodFastingCard: View {
                 Spacer(minLength: 8)
                 ForgeChip(title: String(localized: "End fast"), systemImage: "stop.fill", prominent: true,
                       tint: ForgeColor.nutritionInk) {
+                    let offset = cardTop
                     Task {
                         await fasting.stop(repo: repo)
-                        if fasting.running == nil { onManualChange(false) }
+                        if fasting.running == nil { onManualChange(false, offset) }
                     }
                 }
             }

@@ -99,7 +99,8 @@ internal fun rememberFastingDay(day: String, pageRevision: Int): CoreFasting.Sta
 
 @Composable
 internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: Boolean,
-                             scope: kotlinx.coroutines.CoroutineScope, onManualChange: (Boolean) -> Unit) {
+                             scope: kotlinx.coroutines.CoroutineScope, cardOffset: () -> Int,
+                             onManualChange: (Pair<Boolean, Int>) -> Unit) {
     val context = LocalContext.current
     var hidden by remember { mutableStateOf(emptySet<String>()) }
     var editing by remember { mutableStateOf<CoreFasting.Line?>(null) }
@@ -121,23 +122,25 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
                         FastingLengthMenu(picked, s.choicesHours) { picked = it }
                     }
                     FastingPill(stringResource(R.string.w23_start), Icons.Rounded.PlayArrow) {
+                        val offset = cardOffset()
                         val target = picked
                         scope.launch {
                             val started = withContext(Dispatchers.IO) {
                                 CoreFasting.start(context, target).also { FastingStartWorker.refresh(context) }
                             }
-                            if (started != null) onManualChange(true)
+                            if (started != null) onManualChange(true to offset)
                         }
                     }
                 }
                 (s.due ?: s.reminder)?.let { NextFastCountdown(it, automatic = s.due != null) }
             } else if (today && running != null) {
                 FastingRunning(running, s.choicesHours, onEnd = {
+                    val offset = cardOffset()
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
                             CoreFasting.stop(context).also { FastingStartWorker.refresh(context) }
                         }
-                        if (result == "kept" || result == "dropped") onManualChange(false)
+                        if (result == "kept" || result == "dropped") onManualChange(false to offset)
                     }
                 },
                                onLength = { minutes ->

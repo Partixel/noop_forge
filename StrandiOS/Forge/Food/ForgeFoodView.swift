@@ -24,7 +24,12 @@ struct ForgeFoodView: View {
     /// day it already read at once; a page pushed from elsewhere reads its own.
     @State private var model: ForgeFoodModel
     @ObservedObject private var fasting = ForgeFastingModel.shared
-    @State private var scrollToRunningFast: Bool?
+    private struct FastScroll: Equatable {
+        let running: Bool
+        let offset: CGFloat
+    }
+    @State private var fastScroll: FastScroll?
+    @State private var viewportHeight: CGFloat = 0
     @State private var fastDay = ""
     @State private var fasts: [FastingTimer.Line] = []
 
@@ -83,15 +88,14 @@ struct ForgeFoodView: View {
     var body: some View {
         ScrollViewReader { proxy in
             nutritionScroll
-                .task(id: scrollToRunningFast) {
-                    guard let running = scrollToRunningFast else { return }
+                .task(id: fastScroll) {
+                    guard let request = fastScroll else { return }
                     await Task.yield()
-                    guard !Task.isCancelled, model.isToday, section == .day else {
-                        if !Task.isCancelled { scrollToRunningFast = nil }
-                        return
-                    }
-                    withAnimation(.smooth) { proxy.scrollTo(running ? "fast.running" : "fast.idle", anchor: .top) }
-                    scrollToRunningFast = nil
+                    guard !Task.isCancelled else { return }
+                    fastScroll = nil
+                    guard model.isToday, section == .day, viewportHeight > 0 else { return }
+                    let anchor = UnitPoint(x: 0.5, y: request.offset / viewportHeight)
+                    proxy.scrollTo(request.running ? "fast.running" : "fast.idle", anchor: anchor)
                 }
         }
     }
@@ -142,6 +146,7 @@ struct ForgeFoodView: View {
             // The picture scrolls with the page and runs up under the bar; as a background it never sets the width.
             .background(alignment: .top) { FoodHeroPicture(height: 320).padding(.top, -120) }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
         .background(ForgeBackground(tab: .nutrition))
         .overlay {
             if onProfile != nil && underClock {
@@ -238,12 +243,20 @@ struct ForgeFoodView: View {
     }
 
     /// How the day stands, then everything that is entered or changed.
+    @ViewBuilder private func fastingCard(lines: [FastingTimer.Line], running: Bool) -> some View {
+        // A zero-height target keeps the anchor independent of the new card's height.
+        Color.clear.frame(height: 0).id(running ? "fast.running" : "fast.idle")
+        FoodFastingCard(fasting: fasting, undo: model.undo, today: model.isToday, lines: lines) { active, offset in
+            fastScroll = FastScroll(running: active, offset: offset)
+        }
+        .padding(.top, -16) // Cancel the extra LazyVStack spacing after the target.
+    }
+
     @ViewBuilder private var daySection: some View {
         let active = model.isToday && fasting.running != nil
         let lines = fastDay == model.day ? fasts.filter { !fasting.hidden.contains($0.id) } : []
         if active {
-            FoodFastingCard(fasting: fasting, undo: model.undo, today: true, lines: lines) { scrollToRunningFast = $0 }
-                .id("fast.running")
+            fastingCard(lines: lines, running: true)
         }
         hero
         if model.dayNote != nil { FoodNoteLine(day: model.dayNote, open: openScore) }
@@ -275,8 +288,7 @@ struct ForgeFoodView: View {
         if !active && (model.isToday || !lines.isEmpty) {
             FoodSectionHeader(title: String(localized: "Fasting"))
                 .padding(.top, 16)
-            FoodFastingCard(fasting: fasting, undo: model.undo, today: model.isToday, lines: lines) { scrollToRunningFast = $0 }
-                .id("fast.idle")
+            fastingCard(lines: lines, running: false)
         }
         FoodSectionHeader(title: String(localized: "Meals"))
             .padding(.top, 16)
