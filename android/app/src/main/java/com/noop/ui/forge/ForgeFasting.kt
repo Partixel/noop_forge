@@ -209,19 +209,12 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
             }
             FastingPill(stringResource(R.string.w23_end_fast), Icons.Rounded.Stop, onClick = onEnd)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { FastingLengthMenu(running.targetMinutes, choicesHours, onLength) }
-            running.targetEndTs?.let { end ->
-                if (now >= end) {
-                    Text(stringResource(R.string.w23_length_reached), style = Forge.type.footnote, color = Forge.colors.textSecondary)
-                } else {
-                    val day = java.time.LocalDate.now()
-                    val endText = remember(end, day) { deadlineText(end) }
-                    Text(stringResource(R.string.w23_notif_until, endText),
-                         style = Forge.type.captionNumber, color = Forge.colors.text)
-                }
-            }
+        val endText = running.targetEndTs?.let { end ->
+            val day = java.time.LocalDate.now()
+            val time = remember(end, day) { deadlineText(end) }
+            stringResource(R.string.w23_notif_until, time)
         }
+        FastingLengthMenu(running.targetMinutes, choicesHours, label = endText, pick = onLength)
     }
 }
 
@@ -315,11 +308,11 @@ private fun FastingPill(text: String, icon: androidx.compose.ui.graphics.vector.
 
 /** The length picker: no set length, or one of the core's plain choices. */
 @Composable
-private fun FastingLengthMenu(selected: Int?, choicesHours: List<Int>, pick: (Int?) -> Unit) {
+private fun FastingLengthMenu(selected: Int?, choicesHours: List<Int>, label: String? = null, pick: (Int?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.heightIn(min = 36.dp).clickable(role = Role.Button) { open = true }, verticalAlignment = Alignment.CenterVertically) {
-            Text(selected?.let { stringResource(R.string.w23_length, hoursText(it / 60)) } ?: stringResource(R.string.w23_no_length),
+            Text(label ?: selected?.let { stringResource(R.string.w23_length, hoursText(it / 60)) } ?: stringResource(R.string.w23_no_length),
                  style = Forge.type.footnote, color = Forge.colors.nutritionInk)
             Icon(Icons.Rounded.UnfoldMore, null, tint = Forge.colors.nutritionInk, modifier = Modifier.size(14.dp))
         }

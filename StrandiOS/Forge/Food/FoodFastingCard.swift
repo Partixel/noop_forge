@@ -114,22 +114,9 @@ struct FoodFastingCard: View {
                     }
                 }
             }
-            HStack(spacing: 8) {
-                lengthMenu(selected: fast.targetMinutes) { minutes in
-                    Task { await fasting.setTarget(minutes, repo: repo) }
-                }
-                Spacer(minLength: 8)
-                if let end = status.targetEndTs {
-                    let date = Date(timeIntervalSince1970: Double(end))
-                    TimelineView(.explicit([Date.distantPast, date])) { tick in
-                        if tick.date >= date {
-                            Text("Length reached").foregroundStyle(ForgeColor.secondary)
-                        } else {
-                            Text("Until \(deadlineText(end))").monospacedDigit()
-                        }
-                    }
-                    .font(ForgeFont.caption)
-                }
+            let endLabel = status.targetEndTs.map { String(localized: "Until \(deadlineText($0))") }
+            lengthMenu(selected: fast.targetMinutes, label: endLabel) { minutes in
+                Task { await fasting.setTarget(minutes, repo: repo) }
             }
         }
         .accessibilityElement(children: .contain)
@@ -174,7 +161,7 @@ struct FoodFastingCard: View {
     }
 
     /// The length picker: no set length, or one of the core's plain choices.
-    private func lengthMenu(selected: Int?, pick: @escaping (Int?) -> Void) -> some View {
+    private func lengthMenu(selected: Int?, label: String? = nil, pick: @escaping (Int?) -> Void) -> some View {
         Menu {
             Button(ForgeFastingModel.targetName(nil)) { pick(nil) }
             ForEach(FastingTimer.targetHours(defaultMinutes: fasting.defaultTargetMinutes), id: \.self) { hours in
@@ -182,7 +169,7 @@ struct FoodFastingCard: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(selected.map { String(localized: "Length: \(ForgeFastingModel.targetName($0))") }
+                Text(label ?? selected.map { String(localized: "Length: \(ForgeFastingModel.targetName($0))") }
                      ?? ForgeFastingModel.targetName(nil))
                 Image(systemName: "chevron.up.chevron.down").font(.caption2)
             }
