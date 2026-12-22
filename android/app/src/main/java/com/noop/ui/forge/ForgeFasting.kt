@@ -89,7 +89,10 @@ internal fun rememberFastingDay(day: String, pageRevision: Int): CoreFasting.Sta
     }
     if (asking) FastingQuestion(onAnswer = { end ->
         asking = false
-        scope.launch { withContext(Dispatchers.IO) { CoreFasting.answer(context, end) } }
+        scope.launch(Dispatchers.IO) {
+            CoreFasting.answer(context, end)
+            if (end) FastingStartWorker.refresh(context)
+        }
     })
     return s
 }
@@ -129,7 +132,9 @@ internal fun FoodFastingCard(undo: ForgeUndoState, s: CoreFasting.State, today: 
             } else if (today && running != null) {
                 FastingRunning(running, s.choicesHours, onEnd = {
                     scope.launch {
-                        val result = withContext(Dispatchers.IO) { CoreFasting.stop(context) }
+                        val result = withContext(Dispatchers.IO) {
+                            CoreFasting.stop(context).also { FastingStartWorker.refresh(context) }
+                        }
                         if (result == "kept" || result == "dropped") onManualChange(false)
                     }
                 },
@@ -383,5 +388,5 @@ internal object FastingNotification {
 internal fun toggleFast(context: Context) {
     val state = CoreFasting.state(context) ?: return
     if (state.running == null) CoreFasting.start(context, state.defaultTargetMinutes) else CoreFasting.stop(context)
-    FastingNotification.follow(context, CoreFasting.state(context)?.running)
+    FastingStartWorker.refresh(context)
 }

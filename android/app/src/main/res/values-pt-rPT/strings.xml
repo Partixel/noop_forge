@@ -9389,4 +9389,6 @@ Traçar cada série como variação face à sua própria primeira medição colo
     <string name="fast_auto_start">Início automático do jejum</string>
     <string name="fast_edit_error">Verifique as horas. Os jejuns devem durar pelo menos um minuto, já ter terminado e não se sobrepor.</string>
     <string name="fast_started">Jejum iniciado</string>
+    <string name="fast_before_bed">Iniciar o jejum antes da hora habitual de deitar</string>
+    <string name="fast_bed_lead">Tempo antes de deitar</string>
 </resources>

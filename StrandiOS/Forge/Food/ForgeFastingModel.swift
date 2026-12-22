@@ -37,7 +37,9 @@ final class ForgeFastingModel: ObservableObject {
     private func read(_ store: WhoopStore) async {
         let now = Date()
         scheduledStart?.cancel()
-        autoStart = try? await FastingTimer.refresh(store: store, now: Int(now.timeIntervalSince1970))
+        autoStart = try? await FastingTimer.refresh(store: store, now: Int(now.timeIntervalSince1970)) {
+            SleepWindowProvider.current.bedtimeMinute
+        }
         if let due = autoStart {
             scheduledStart = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(max(0, Double(due) - Date().timeIntervalSince1970)))

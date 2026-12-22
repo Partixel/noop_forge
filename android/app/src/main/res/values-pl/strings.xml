@@ -9468,4 +9468,6 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="fast_auto_start">Automatyczne rozpoczęcie postu</string>
     <string name="fast_edit_error">Sprawdź godziny. Posty muszą trwać co najmniej minutę, być już zakończone i nie mogą się nakładać.</string>
     <string name="fast_started">Rozpoczęto post</string>
+    <string name="fast_before_bed">Rozpocznij post przed zwykłą porą snu</string>
+    <string name="fast_bed_lead">Czas przed snem</string>
 </resources>

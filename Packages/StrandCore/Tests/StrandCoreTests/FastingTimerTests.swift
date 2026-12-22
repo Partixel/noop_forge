@@ -142,6 +142,53 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertTrue(FastingTimer.targetHours(defaultMinutes: revised.targetMinutes).contains(17))
     }
 
+    func testBedtimeDeadlineWithoutDinnerStartsOnceEvenOnLateRefresh() async throws {
+        let store = try await WhoopStore.inMemory()
+        var settings = FastingTimer.Automation()
+        settings.beforeBed = true
+        settings.leadMinutes = 47
+        try await FastingTimer.configure(settings, store: store)
+        let saved = try await FastingTimer.automation(store: store)
+        XCTAssertEqual(saved.leadMinutes, 45)
+        let pending = try await FastingTimer.refresh(store: store, now: 1_766_000_000) { 30 }
+        let due = try XCTUnwrap(pending)
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: Double(due)))
+        XCTAssertEqual(clock.hour, 23)
+        XCTAssertEqual(clock.minute, 45)
+        try await FastingTimer.refresh(store: store, now: due + 120)
+        let running = try await store.runningFast()
+        XCTAssertEqual(running?.startTs, due)
+        try await FastingTimer.stop(store: store, at: due + 180)
+        let next = try await FastingTimer.refresh(store: store, now: due + 180) { 30 }
+        XCTAssertTrue(try XCTUnwrap(next) > due + 180)
+        settings.beforeBed = false
+        try await FastingTimer.configure(settings, store: store)
+        let cancelled = try await FastingTimer.refresh(store: store, now: due + 181) { 30 }
+        XCTAssertNil(cancelled)
+    }
+
+    func testEarlierDinnerWinsUnlessRemovedBeforeTheDeadline() async throws {
+        for remove in [false, true] {
+            let store = try await WhoopStore.inMemory()
+            var settings = FastingTimer.Automation()
+            settings.beforeBed = true
+            settings.afterDinner = true
+            try await FastingTimer.configure(settings, store: store)
+            let dinner = FoodLog.quickEntry(name: "Soup", kcal: 200, at: Date(), meal: .dinner)
+            await FoodLog.save(store: store, [dinner])
+            let now = Int(Date().timeIntervalSince1970)
+            let bed = now + 3600
+            try await store.setCoreSetting("fasting.bedDue", Double(bed))
+            let pending = try await FastingTimer.refresh(store: store, now: now)
+            let due = try XCTUnwrap(pending)
+            XCTAssertTrue(due < bed)
+            if remove { _ = try await store.deleteFoodLogEntries(ids: [dinner.id]) }
+            try await FastingTimer.refresh(store: store, now: bed + 10)
+            let running = try await store.runningFast()
+            XCTAssertEqual(running?.startTs, remove ? bed : due)
+        }
+    }
+
     func testDinnerDelaySurvivesLateRefreshAndDoesNotDuplicateTheFast() async throws {
         let store = try await WhoopStore.inMemory()
         var settings = FastingTimer.Automation()

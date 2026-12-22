@@ -9396,4 +9396,6 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="fast_auto_start">Début automatique du jeûne</string>
     <string name="fast_edit_error">Vérifiez les horaires. Les jeûnes doivent durer au moins une minute, être terminés et ne pas se chevaucher.</string>
     <string name="fast_started">Jeûne commencé</string>
+    <string name="fast_before_bed">Commencer le jeûne avant le coucher habituel</string>
+    <string name="fast_bed_lead">Temps avant le coucher</string>
 </resources>

@@ -1788,6 +1788,14 @@ private fun FastingSettings() {
             GoalStepper(stringResource(R.string.fast_start_delay), stringResource(R.string.forge_plan_minutes, delay),
                 { save(current.copy(delayMinutes = delay - 5)) }, { save(current.copy(delayMinutes = delay + 5)) })
         }
+        ForgeToggleRow(stringResource(R.string.fast_before_bed), null, current.beforeBed, !saving) {
+            save(current.copy(beforeBed = it))
+        }
+        if (current.beforeBed) {
+            val lead = current.leadMinutes
+            GoalStepper(stringResource(R.string.fast_bed_lead), stringResource(R.string.forge_plan_minutes, lead),
+                { save(current.copy(leadMinutes = lead - 15)) }, { save(current.copy(leadMinutes = lead + 15)) })
+        }
         ForgeToggleRow(stringResource(R.string.fast_end_food), null, current.endWithFood, !saving) {
             save(current.copy(endWithFood = it))
         }

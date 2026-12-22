@@ -9397,4 +9397,6 @@ Trazar cada serie como cambio respecto a su propia primera medición los pone en
     <string name="fast_auto_start">Inicio automático del ayuno</string>
     <string name="fast_edit_error">Revisa las horas. Los ayunos deben durar al menos un minuto, haber terminado y no solaparse.</string>
     <string name="fast_started">Ayuno iniciado</string>
+    <string name="fast_before_bed">Iniciar el ayuno antes de la hora habitual de dormir</string>
+    <string name="fast_bed_lead">Tiempo antes de dormir</string>
 </resources>

@@ -75,7 +75,7 @@ public enum FastingTimer {
     // MARK: - Starting and stopping
 
     /// The eating interval follows the configured daily target, independent of one-off overrides.
-    /// Only dinner automation starts a fast. This timestamp is a reminder.
+    /// This timestamp is a reminder.
     public static func nextFast(store: WhoopStore) async throws -> (targetMinutes: Int, reminder: Int?) {
         let settings = try await automation(store: store)
         let lastEnd = try await store.latestFast()?.endTs
@@ -132,6 +132,8 @@ public enum FastingTimer {
         public var targetMinutes: Int { targetHours * 60 }
         public var afterDinner = false
         public var delayMinutes = 15
+        public var beforeBed = false
+        public var leadMinutes = 60
         public var endWithFood = false
 
         public init() {}
@@ -139,6 +141,8 @@ public enum FastingTimer {
         fileprivate init(_ values: [String: Double]) {
             if let hours = values["fasting.targetHours"], (1...24).contains(hours) { targetHours = Int(hours) }
             afterDinner = values["fasting.afterDinner"] == 1
+            beforeBed = values["fasting.beforeBed"] == 1
+            if let lead = values["fasting.lead"] { leadMinutes = Int(lead) }
             endWithFood = values["fasting.endWithFood"] == 1
             if let delay = values["fasting.delay"] { delayMinutes = Int(delay) }
         }
@@ -154,6 +158,10 @@ public enum FastingTimer {
         var changes: [String: Double] = ["fasting.delay": Double(delay),
                                          "fasting.afterDinner": settings.afterDinner ? 1 : 0,
                                          "fasting.endWithFood": settings.endWithFood ? 1 : 0]
+        let lead = min(720, max(15, settings.leadMinutes)) / 15 * 15
+        changes["fasting.beforeBed"] = settings.beforeBed ? 1 : 0
+        changes["fasting.lead"] = Double(lead)
+        if !settings.beforeBed || lead != Automation(values).leadMinutes { changes["fasting.bedDue"] = 0 }
         changes["fasting.targetHours"] = Double(min(24, max(1, settings.targetHours)))
         if let due = values["fasting.due"], due > 0 {
             let revised = due + Double((delay - Automation(values).delayMinutes) * 60)
@@ -164,21 +172,43 @@ public enum FastingTimer {
 
     /// A suspended app may refresh late. Count from the scheduled start, never from the refresh.
     @discardableResult
-    public static func refresh(store: WhoopStore, now: Int) async throws -> Int? {
-        guard let stamp = try await store.coreSetting("fasting.due"), stamp > 0 else { return nil }
-        let due = Int(stamp)
-        guard due <= now else { return due }
-        let settings = try await automation(store: store)
-        let saved = due - settings.delayMinutes * 60
+    public static func refresh(store: WhoopStore, now: Int,
+                               bedtime: () async -> Int? = { nil }) async throws -> Int? {
+        let values = try await store.fastingSettings()
+        let settings = Automation(values)
+        var bed = settings.beforeBed ? Int(values["fasting.bedDue"] ?? 0) : 0
+        if settings.beforeBed, bed == 0, try await store.runningFast() == nil,
+           let minute = await bedtime(),
+           let next = bedtimeStart(now: now, minute: minute, lead: settings.leadMinutes) {
+            bed = next
+            try await store.setCoreSetting("fasting.bedDue", Double(next))
+        }
+        let dinner = settings.afterDinner ? Int(values["fasting.due"] ?? 0) : 0
+        for due in [dinner, bed].sorted() where due > 0 {
+            guard due <= now else { return due }
+            if due != bed, try await !hasDinner(store: store, saved: dinner - settings.delayMinutes * 60) {
+                try await store.setCoreSetting("fasting.due", 0)
+                continue
+            }
+            let fast = FastingWindow(startTs: due, targetMinutes: settings.targetMinutes, createdTs: now)
+            _ = try await store.beginFast(fast, scheduled: due, bedtime: due == bed)
+            break
+        }
+        return nil
+    }
+
+    static func bedtimeStart(now: Int, minute: Int, lead: Int, calendar: Calendar = .current) -> Int? {
+        let offset = TimeInterval(lead * 60)
+        let after = Date(timeIntervalSince1970: TimeInterval(now) + offset)
+        let clock = DateComponents(hour: minute / 60, minute: minute % 60, second: 0)
+        return calendar.nextDate(after: after, matching: clock, matchingPolicy: .nextTime)
+            .map { Int($0.timeIntervalSince1970 - offset) }
+    }
+
+    private static func hasDinner(store: WhoopStore, saved: Int) async throws -> Bool {
         let day = FoodLog.day(of: Date(timeIntervalSince1970: TimeInterval(saved)))
         let entries = try await store.foodLogEntries(from: day, to: day)
-        guard settings.afterDinner, FoodLog.meals(entries).contains(where: { $0.kind == .dinner }) else {
-            try await store.setCoreSetting("fasting.due", 0)
-            return nil
-        }
-        let fast = FastingWindow(startTs: due, targetMinutes: settings.targetMinutes, createdTs: now)
-        _ = try await store.beginFast(fast, scheduled: due)
-        return nil
+        return FoodLog.meals(entries).contains { $0.kind == .dinner }
     }
 
     static func foodLogged(store: WhoopStore, entries: [FoodLogEntry], now: Int) async throws {

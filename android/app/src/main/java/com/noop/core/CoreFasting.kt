@@ -26,7 +26,8 @@ object CoreFasting {
         val ended: List<Line>, val due: Long?,
     )
 
-    data class Automation(val afterDinner: Boolean, val delayMinutes: Int, val endWithFood: Boolean, val targetHours: Int)
+    data class Automation(val afterDinner: Boolean, val delayMinutes: Int, val endWithFood: Boolean,
+                          val targetHours: Int, val beforeBed: Boolean, val leadMinutes: Int)
 
     fun automation(context: Context, update: Automation? = null): Automation? {
         CoreRead.open(context)
@@ -34,17 +35,18 @@ object CoreFasting {
         if (update != null) {
             args.put("targetHours", update.targetHours)
             args.put("afterDinner", update.afterDinner).put("delayMinutes", update.delayMinutes)
+                .put("beforeBed", update.beforeBed).put("leadMinutes", update.leadMinutes)
                 .put("endWithFood", update.endWithFood)
         }
         val value = obj("fasting.automation", args) ?: return null
         return Automation(value.getBoolean("afterDinner"), value.getInt("delayMinutes"), value.getBoolean("endWithFood"),
-                          value.getInt("targetHours"))
+                          value.getInt("targetHours"), value.getBoolean("beforeBed"), value.getInt("leadMinutes"))
     }
 
     /** The running fast, the pending meal question, the configured length and the fasts that ended in the last [days]. */
     fun state(context: Context, days: Int = 2, day: String? = null): State? {
         CoreRead.open(context)
-        val o = obj("fasting.state", JSONObject().put("days", days).put("day", day)) ?: return null
+        val o = obj("fasting.state", CoreRhythm.notificationArgs(context).put("days", days).put("day", day)) ?: return null
         return State(
             due = o.long("due"),
             running = o.optJSONObject("running")?.let(::running),

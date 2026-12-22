@@ -88,13 +88,14 @@ extension WhoopStore {
 
     /// Consume a scheduled start and insert the window together. A worker and a foreground
     /// refresh may both have read the same deadline.
-    public func beginFast(_ window: FastingWindow, scheduled: Int? = nil) throws -> FastingWindow? {
+    public func beginFast(_ window: FastingWindow, scheduled: Int? = nil, bedtime: Bool = false) throws -> FastingWindow? {
         try syncWrite { db in
             if let scheduled {
-                let pending = try Double.fetchOne(db, sql: "SELECT value FROM coreSetting WHERE key = 'fasting.due'")
+                let pending = try Double.fetchOne(db, sql: "SELECT value FROM coreSetting WHERE key = ?",
+                                                  arguments: [bedtime ? "fasting.bedDue" : "fasting.due"])
                 guard pending == Double(scheduled) else { return nil }
             }
-            try db.execute(sql: "DELETE FROM coreSetting WHERE key = 'fasting.due'")
+            try db.execute(sql: "DELETE FROM coreSetting WHERE key IN ('fasting.due', 'fasting.bedDue')")
             if let row = try Row.fetchOne(db, sql: "SELECT * FROM fastingWindow WHERE endTs IS NULL LIMIT 1") {
                 return Self.fastingWindow(row)
             }

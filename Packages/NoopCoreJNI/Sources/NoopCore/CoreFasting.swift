@@ -18,7 +18,7 @@ enum CoreFasting {
     }
     struct OutcomeWire: Encodable { var outcome: String; var line: FastingTimer.Line? }
 
-    static func run(_ op: String, _ args: [String: Any], store: WhoopStore) async -> String {
+    static func run(_ op: String, _ args: [String: Any], store: WhoopStore, reader: StoreReader) async -> String {
         func int(_ key: String) -> Int? { (args[key] as? NSNumber)?.intValue }
         let now = int("now") ?? Int(Date().timeIntervalSince1970)
         func outcome(_ o: FastingTimer.StopOutcome) -> String {
@@ -35,6 +35,8 @@ enum CoreFasting {
                    let end = args["endWithFood"] as? Bool {
                     var settings = try await FastingTimer.automation(store: store)
                     if let hours = int("targetHours") { settings.targetHours = hours }
+                    if let enabled = args["beforeBed"] as? Bool { settings.beforeBed = enabled }
+                    if let lead = int("leadMinutes") { settings.leadMinutes = lead }
                     settings.afterDinner = start
                     settings.delayMinutes = delay
                     settings.endWithFood = end
@@ -42,7 +44,10 @@ enum CoreFasting {
                 }
                 return CoreRead.json(try await FastingTimer.automation(store: store))
             case "fasting.state":
-                let due = try await FastingTimer.refresh(store: store, now: now)
+                let due = try await FastingTimer.refresh(store: store, now: now) {
+                    await SleepWindowRead.current(reader: reader, now: now, alarmWakeMinute: int("alarmWakeMinute"),
+                                                  sleepNeedMinutes: int("sleepNeedMinutes")).bedtimeMinute
+                }
                 let running = try await store.runningFast()
                 let next = try await FastingTimer.nextFast(store: store)
                 let ended: [FastingTimer.Line]

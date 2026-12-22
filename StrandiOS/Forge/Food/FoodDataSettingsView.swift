@@ -179,6 +179,12 @@ private struct FastingSettingsSection: View {
                     LabeledContent("Start delay") { Text("\(settings.delayMinutes) min") }
                 }
             }
+            Toggle("Start a fast before usual bedtime", isOn: $settings.beforeBed)
+            if settings.beforeBed {
+                Stepper(value: $settings.leadMinutes, in: 15...720, step: 15) {
+                    LabeledContent("Time before bedtime") { Text("\(settings.leadMinutes) min") }
+                }
+            }
             Toggle("End a fast when I log food", isOn: $settings.endWithFood)
         }
         .disabled(stored == nil || saving)
@@ -195,6 +201,7 @@ private struct FastingSettingsSection: View {
                 defer { saving = false }
                 guard let store = await repo.storeHandle() else { return }
                 do {
+                    if value.beforeBed { await SleepWindowProvider.refresh(repo: repo) }
                     try await FastingTimer.configure(value, store: store)
                     self.stored = value
                 } catch {

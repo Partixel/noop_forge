@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val state = CoreFasting.state(applicationContext) ?: return Result.retry()
-        if (state.due != null) return Result.retry()
+        state.due?.let { schedule(applicationContext, it) }
         FastingNotification.follow(applicationContext, state.running)
         CoreShadow.noteDataChanged()
         return Result.success()
@@ -25,8 +25,13 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
 
         fun refresh(context: Context) {
             val state = CoreFasting.state(context) ?: return
+            schedule(context, state.due)
+            FastingNotification.follow(context, state.running)
+            CoreShadow.noteDataChanged()
+        }
+
+        private fun schedule(context: Context, due: Long?) {
             val manager = WorkManager.getInstance(context)
-            val due = state.due
             if (due == null) {
                 manager.cancelUniqueWork(WORK)
             } else {
@@ -35,8 +40,6 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
                     .build()
                 manager.enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
             }
-            FastingNotification.follow(context, state.running)
-            CoreShadow.noteDataChanged()
         }
     }
 }

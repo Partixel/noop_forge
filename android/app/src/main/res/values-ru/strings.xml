@@ -9469,4 +9469,6 @@ NOOP не задаёт фиксированный порог, а берёт ег
     <string name="fast_auto_start">Автоматическое начало голодания</string>
     <string name="fast_edit_error">Проверьте время. Периоды голодания должны длиться не менее минуты, уже завершиться и не пересекаться.</string>
     <string name="fast_started">Голодание началось</string>
+    <string name="fast_before_bed">Начинать голодание до обычного времени сна</string>
+    <string name="fast_bed_lead">Время до сна</string>
 </resources>
