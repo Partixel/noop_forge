@@ -9472,5 +9472,7 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="fast_bed_lead">Czas przed snem</string>
     <string name="fast_start_alert">Zbliżający się początek postu</string>
     <string name="fast_end_alert">Zbliżający się koniec postu</string>
+    <string name="fast_start_alert_title">Post wkrótce się zacznie</string>
+    <string name="fast_end_alert_title">Post wkrótce się skończy</string>
     <string name="fast_alert_lead">Powiadom wcześniej</string>
 </resources>

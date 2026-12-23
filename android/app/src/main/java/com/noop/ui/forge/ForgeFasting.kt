@@ -421,7 +421,7 @@ internal object FastingNotification {
         manager.createNotificationChannel(NotificationChannel(channel,
             context.getString(R.string.food_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val id = if (reminder.start) ID + 1 else ID + 2
-        val title = if (reminder.start) R.string.fast_start_alert else R.string.fast_end_alert
+        val title = if (reminder.start) R.string.fast_start_alert_title else R.string.fast_end_alert_title
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_heart)
             .setContentTitle(context.getString(title))

@@ -9369,5 +9369,7 @@ Tracciare ogni serie come variazione rispetto alla propria prima misurazione le 
     <string name="fast_bed_lead">Tempo prima di dormire</string>
     <string name="fast_start_alert">Inizio del digiuno imminente</string>
     <string name="fast_end_alert">Fine del digiuno imminente</string>
+    <string name="fast_start_alert_title">Il digiuno inizia a breve</string>
+    <string name="fast_end_alert_title">Il digiuno finisce a breve</string>
     <string name="fast_alert_lead">Avvisa prima</string>
 </resources>

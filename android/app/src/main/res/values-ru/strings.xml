@@ -9473,5 +9473,7 @@ NOOP не задаёт фиксированный порог, а берёт ег
     <string name="fast_bed_lead">Время до сна</string>
     <string name="fast_start_alert">Скоро начало голодания</string>
     <string name="fast_end_alert">Скоро конец голодания</string>
+    <string name="fast_start_alert_title">Голодание скоро начнётся</string>
+    <string name="fast_end_alert_title">Голодание скоро закончится</string>
     <string name="fast_alert_lead">Уведомить заранее</string>
 </resources>

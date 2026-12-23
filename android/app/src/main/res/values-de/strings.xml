@@ -9323,5 +9323,7 @@ Jede Reihe als Veränderung gegenüber ihrer eigenen ersten Messung zu zeichnen 
     <string name="fast_bed_lead">Zeit vor dem Schlafengehen</string>
     <string name="fast_start_alert">Bevorstehender Fastenbeginn</string>
     <string name="fast_end_alert">Bevorstehendes Fastenende</string>
+    <string name="fast_start_alert_title">Fasten beginnt bald</string>
+    <string name="fast_end_alert_title">Fasten endet bald</string>
     <string name="fast_alert_lead">Vorab benachrichtigen</string>
 </resources>

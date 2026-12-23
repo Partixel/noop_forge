@@ -39,7 +39,7 @@ enum FoodReminders {
             let delay = Double(alert.fire) - Date().timeIntervalSince1970
             guard delay >= -30 else { continue }
             let content = UNMutableNotificationContent()
-            content.title = alert.start ? String(localized: "Upcoming fast start") : String(localized: "Upcoming fast end")
+            content.title = alert.start ? String(localized: "Fast starting soon") : String(localized: "Fast ending soon")
             content.body = Date(timeIntervalSince1970: Double(alert.event)).formatted(date: .omitted, time: .shortened)
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
