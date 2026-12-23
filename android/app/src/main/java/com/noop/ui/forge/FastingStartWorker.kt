@@ -20,6 +20,13 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
         if (event != 0L) {
             val fire = inputData.getLong("fire", 0)
             val start = inputData.getBoolean("start", false)
+            if (inputData.getBoolean("updateTitle", false)) {
+                if (System.currentTimeMillis() / 1000 < event) return Result.retry()
+                val matches = if (start) state.running?.startTs == event || state.reminder == event
+                    else state.running?.targetEndTs == event
+                if (matches) FastingNotification.updateReminderTitle(applicationContext, start, event)
+                return Result.success()
+            }
             val alert = state.reminders.firstOrNull { it.event == event && it.fire == fire && it.start == start }
                 ?: CoreFasting.Reminder(true, event, fire).takeIf {
                     start && fire == event && state.running?.startTs == event && startAtEvent(applicationContext)
@@ -29,6 +36,10 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
                 val key = if (alert.start) CoreFasting.START else CoreFasting.END
                 if (prefs.getLong("$key.sent", 0) != event) {
                     FastingNotification.remind(applicationContext, alert)
+                    if (alert.fire < event && System.currentTimeMillis() / 1000 < event) {
+                        schedule(WorkManager.getInstance(applicationContext), null, "$key.title", event,
+                            workDataOf("event" to event, "start" to start, "updateTitle" to true))
+                    }
                     prefs.edit().putLong("$key.sent", event).apply()
                 }
             }

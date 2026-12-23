@@ -9365,6 +9365,7 @@ Tracciare ogni serie come variazione rispetto alla propria prima misurazione le 
     <string name="fast_auto_start">Avvio automatico del digiuno</string>
     <string name="fast_edit_error">Controlla gli orari. I digiuni devono durare almeno un minuto, essere già terminati e non sovrapporsi.</string>
     <string name="fast_started">Digiuno iniziato</string>
+    <string name="fast_ended">Digiuno terminato</string>
     <string name="fast_before_bed">Inizia il digiuno prima del solito orario di riposo</string>
     <string name="fast_bed_lead">Tempo prima di dormire</string>
     <string name="fast_start_alert">Inizio del digiuno imminente</string>

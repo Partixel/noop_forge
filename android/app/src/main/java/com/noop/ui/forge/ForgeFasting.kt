@@ -420,22 +420,48 @@ internal object FastingNotification {
         if (!manager.areNotificationsEnabled()) return
         manager.createNotificationChannel(NotificationChannel(channel,
             context.getString(R.string.food_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
-        val id = if (reminder.start) ID + 1 else ID + 2
-        val title = if (reminder.start) R.string.fast_start_alert_title else R.string.fast_end_alert_title
+        val id = reminderId(reminder.start)
+        val title = reminderTitle(reminder.start, System.currentTimeMillis() / 1000 >= reminder.event)
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_heart)
             .setContentTitle(context.getString(title))
             .setContentText(clockText(reminder.event))
+            .setWhen(reminder.event * 1000)
+            .setShowWhen(false)
             .setContentIntent(PendingIntent.getActivity(context, id, com.noop.ui.appLaunchIntent(context),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(true)
-            .apply {
-                if (reminder.fire < reminder.event) {
-                    setTimeoutAfter((reminder.event * 1000 - System.currentTimeMillis()).coerceAtLeast(1))
-                }
-            }
             .build()
         com.noop.notif.WristNotifications.post(context, channel, id, notification)
+    }
+
+    @SuppressLint("MissingPermission") // Only updates an existing notification.
+    fun updateReminderTitle(context: Context, start: Boolean, event: Long) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val id = reminderId(start)
+        val notification = manager.activeNotifications.firstOrNull {
+            it.tag == null && it.id == id && it.notification.`when` == event * 1000
+        }?.notification ?: return
+        val title = context.getString(reminderTitle(start, reached = true))
+        if (notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE) == title) return
+        val updated = android.app.Notification.Builder.recoverBuilder(context, notification)
+            .setContentTitle(title)
+            .setOnlyAlertOnce(true)
+            .build()
+        try {
+            manager.notify(id, updated)
+        } catch (_: SecurityException) {
+            // Notification permission may have changed since the reminder was posted.
+        }
+    }
+
+    private fun reminderId(start: Boolean) = if (start) ID + 1 else ID + 2
+
+    private fun reminderTitle(start: Boolean, reached: Boolean) = when {
+        reached && start -> R.string.fast_started
+        reached -> R.string.fast_ended
+        start -> R.string.fast_start_alert_title
+        else -> R.string.fast_end_alert_title
     }
 
     private fun ensureChannel(context: Context) {
