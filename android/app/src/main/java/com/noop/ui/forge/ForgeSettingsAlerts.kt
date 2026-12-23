@@ -578,6 +578,20 @@ private fun CoachContactShortcut() {
 }
 
 @Composable
+internal fun OngoingFastNotificationRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var enabled by remember { mutableStateOf(FastingNotification.enabled(context)) }
+    val toggle = rememberNotificationToggle(change = { value ->
+        enabled = value
+        com.noop.ui.NoopPrefs.of(context).edit().putBoolean(FastingNotification.ENABLED, value).apply()
+        scope.launch(Dispatchers.IO) { FastingStartWorker.refresh(context, notify = false) }
+    })
+    ToggleRow(stringResource(R.string.fast_ongoing_notification), null, enabled, onChange = toggle)
+    if (enabled) WristChannelShortcut(FastingNotification.CHANNEL)
+}
+
+@Composable
 internal fun FastReminderRows(start: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

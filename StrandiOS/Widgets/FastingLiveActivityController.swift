@@ -13,6 +13,7 @@ import WhoopStore
 @MainActor
 final class FastingLiveActivityController {
     static let shared = FastingLiveActivityController()
+    nonisolated static let enabledKey = "fasting.ongoingNotification"
 
     private var activity: Activity<FastingActivityAttributes>?
     private let authInfo = ActivityAuthorizationInfo()
@@ -26,7 +27,7 @@ final class FastingLiveActivityController {
         // follows it with a fresh one instead of holding on to it.
         if let held = activity, !Self.isLive(held) { activity = nil }
         if activity == nil { activity = Activity<FastingActivityAttributes>.activities.first(where: Self.isLive) }
-        guard let running else {
+        guard let running, (UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true) else {
             if let activity { end(activity) }
             dismissEnded()
             return false

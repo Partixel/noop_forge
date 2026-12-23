@@ -201,6 +201,7 @@ private struct FastReminderRows: View {
 private struct FastingSettingsSection: View {
     @EnvironmentObject private var repo: Repository
     @Binding var remindersDenied: Bool
+    @AppStorage(FastingLiveActivityController.enabledKey) private var ongoingNotification = true
     @State private var settings = FastingTimer.Automation()
     @State private var stored: FastingTimer.Automation?
     @State private var saving = false
@@ -210,6 +211,8 @@ private struct FastingSettingsSection: View {
             Stepper(value: $settings.targetHours, in: 1...24) {
                 LabeledContent("Target fast length") { Text("\(settings.targetHours) h") }
             }
+            Toggle("Ongoing fast notification", isOn: $ongoingNotification)
+                .onChange(of: ongoingNotification) { _, _ in Task { await ForgeFastingModel.shared.load(repo: repo) } }
             Toggle("Start a fast after logging dinner", isOn: $settings.afterDinner)
             if settings.afterDinner {
                 Stepper(value: $settings.delayMinutes, in: 0...720, step: 5) {

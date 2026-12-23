@@ -385,13 +385,16 @@ private fun clockDuration(seconds: Long): String {
  * notifications are allowed, never asked of the conversation ledger (`NotificationExemption.fastingTimer`).
  */
 internal object FastingNotification {
-    private const val CHANNEL = "noop.fasting.timer"
+    const val CHANNEL = "noop.fasting.timer"
+    const val ENABLED = "fasting.ongoingNotification"
     private const val ID = 0x46_41_53 // "FAS"
+
+    fun enabled(context: Context) = com.noop.ui.NoopPrefs.of(context).getBoolean(ENABLED, true)
 
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled()
     fun follow(context: Context, running: CoreFasting.Running?) {
         val manager = NotificationManagerCompat.from(context)
-        if (running == null) { manager.cancel(ID); return }
+        if (running == null || !enabled(context)) { manager.cancel(ID); return }
         if (!manager.areNotificationsEnabled()) return
         ensureChannel(context)
         val text = running.targetEndTs?.let { context.getString(R.string.w23_notif_until, clockText(it)) }
@@ -410,7 +413,7 @@ internal object FastingNotification {
             .setContentIntent(PendingIntent.getActivity(context, ID, com.noop.ui.appLaunchIntent(context),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .build()
-        runCatching { manager.notify(ID, n) }
+        runCatching { com.noop.notif.WristNotifications.post(context, ID, n) }
     }
 
     @SuppressLint("MissingPermission")
@@ -455,7 +458,7 @@ internal object FastingNotification {
 
     fun clearStartReminderForOngoingTimer(context: Context, event: Long): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (!manager.areNotificationsEnabled() ||
+        if (!enabled(context) || !manager.areNotificationsEnabled() ||
             manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         val id = reminderId(start = true)
         if (activeReminder(manager, id, event) != null) manager.cancel(id)

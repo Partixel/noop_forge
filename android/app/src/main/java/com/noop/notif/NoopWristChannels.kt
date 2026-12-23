@@ -23,6 +23,7 @@ import com.noop.ui.NoopPrefs
 import com.noop.ui.WorkoutVoice
 import com.noop.ui.WorkoutVoicePrefs
 import com.noop.core.CoreFasting
+import com.noop.ui.forge.FastingNotification
 import com.noop.ui.forge.FoodReminderWorker
 import com.noop.ui.forge.FoodReminders
 import com.noop.ui.forge.RestNotification
@@ -43,6 +44,7 @@ internal object NoopWristChannels {
         CoachBriefScheduler.CHANNEL_ID to R.string.coach_brief_channel_name,
         CoachReminders.CHANNEL_ID to R.string.notif_own_coach,
         FertileReminderWorker.CHANNEL to R.string.forge_cy_cycle_update,
+        FastingNotification.CHANNEL to R.string.w23_channel,
         FoodReminderWorker.CHANNEL to R.string.food_reminder_channel,
         GoalNoticeNotifier.CHANNEL_ID to R.string.forge_gn_channel,
         IllnessAlertNotifier.CHANNEL_ID to R.string.notif_illness_channel_name,
@@ -104,6 +106,7 @@ internal object NoopWristChannels {
         CoachReminders.CHANNEL_ID -> !NoopPrefs.coachEnabled(context) ||
             (!CoachReminders.checkIn(context).enabled && !CoachReminders.planRemindersEnabled(context))
         FertileReminderWorker.CHANNEL -> !NoopPrefs.cycleTracking(context) || !CyclePagePrefs.reminder(context)
+        FastingNotification.CHANNEL -> !FastingNotification.enabled(context)
         FoodReminderWorker.CHANNEL -> {
             val prefs = NoopPrefs.of(context)
             !FoodReminders.on(context, FoodReminders.MORNING) && !FoodReminders.on(context, FoodReminders.EVENING) &&
@@ -159,6 +162,7 @@ internal object NoopWristChannels {
                     BodyMeasurementReminder.WEEKLY_ENABLED, BodyMeasurementReminder.DAILY_ENABLED,
                     NoopPrefs.KEY_COACH_ENABLED, NoopPrefs.KEY_CYCLE_TRACKING, FoodReminders.MORNING,
                     FoodReminders.EVENING, NoopPrefs.KEY_ILLNESS_WATCH, JournalReminder.ENABLED,
+                    CoreFasting.START, CoreFasting.END, FastingNotification.ENABLED,
                     TrainingGuidancePrefs.MORNING_ADVICE, NoopPrefs.KEY_REPORT_MORNING, NoopPrefs.KEY_REPORT_WORKOUT,
                     NoopPrefs.KEY_REPORT_STRAIN_TARGET, CoreTrainingReminders.PREFERENCE, BiofeedbackPrefs.KEY_CHECK_IN,
                     BiofeedbackPrefs.KEY_AUTO_NUDGE, StudioReminderScheduler.KEY, TrainingLoadNotifier.KEY_ENABLED,
