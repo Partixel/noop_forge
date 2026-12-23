@@ -118,13 +118,28 @@ extension WhoopStore {
         }
     }
 
+    /// Finish an overdue timed fast at its target. The write also checks the current setting and target.
+    public func finishFastAtTarget(now: Int) throws {
+        try syncWrite { db in
+            try db.execute(sql: """
+                UPDATE fastingWindow SET endTs = startTs + targetMinutes * 60, mealAt = NULL
+                WHERE endTs IS NULL AND targetMinutes > 0 AND startTs + targetMinutes * 60 <= ?
+                    AND NOT EXISTS (SELECT 1 FROM coreSetting WHERE key = 'fasting.autoEnd' AND value = 0)
+                """, arguments: [now])
+        }
+    }
+
     /// Move a running fast's start and finish it at its target if the revised end has passed.
     public func editRunningFastStart(id: String, start: Int, now: Int) throws -> Bool {
         try syncWrite { db in
             guard let row = try Row.fetchOne(db, sql: "SELECT targetMinutes FROM fastingWindow WHERE id = ? AND endTs IS NULL",
                                              arguments: [id]) else { return false }
             let target: Int? = row["targetMinutes"]
-            let end = target.map { start + $0 * 60 }.flatMap { $0 < now ? $0 : nil }
+            let autoEnd = try Double.fetchOne(db, sql: "SELECT value FROM coreSetting WHERE key = 'fasting.autoEnd'") != 0
+            let end = target.flatMap { minutes -> Int? in
+                let targetEnd = start + minutes * 60
+                return autoEnd && minutes > 0 && targetEnd <= now ? targetEnd : nil
+            }
             try db.execute(sql: """
                 UPDATE fastingWindow SET startTs = ?, endTs = ?,
                     mealAt = CASE WHEN ? IS NOT NULL OR mealAt < ? THEN NULL ELSE mealAt END

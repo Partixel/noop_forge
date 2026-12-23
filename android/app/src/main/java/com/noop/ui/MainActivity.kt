@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
                 if (com.noop.core.CoreShadow.conventionsChanged(applicationContext)) AppLanguagePrefs.applyToCore(applicationContext)
             }
         }
+        lifecycleScope.launch(Dispatchers.IO) { com.noop.ui.forge.FastingStartWorker.refresh(applicationContext) }
         lifecycleScope.launch(Dispatchers.IO) { runCatching { com.noop.widget.WeightWidgets.refresh(applicationContext) } }
         // The Log widget's tiles and what it can be set to log.
         lifecycleScope.launch(Dispatchers.IO) { runCatching { com.noop.widget.QuickLogWidgets.refresh(applicationContext) } }

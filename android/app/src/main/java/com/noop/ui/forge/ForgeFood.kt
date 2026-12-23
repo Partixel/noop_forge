@@ -1789,6 +1789,9 @@ private fun FastingSettings() {
         val hours = current.targetHours
         GoalStepper(stringResource(R.string.fast_target_length), stringResource(R.string.w23_hours, hours),
             { save(current.copy(targetHours = hours - 1)) }, { save(current.copy(targetHours = hours + 1)) })
+        ForgeToggleRow(stringResource(R.string.fast_auto_end_at_target), null, current.autoEnd) { enabled ->
+            save(current.copy(autoEnd = enabled))
+        }
         OngoingFastNotificationRow()
         RowDivider()
         ForgeToggleRow(stringResource(R.string.fast_after_dinner), null, current.afterDinner, !saving) {

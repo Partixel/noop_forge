@@ -211,6 +211,7 @@ private struct FastingSettingsSection: View {
             Stepper(value: $settings.targetHours, in: 1...24) {
                 LabeledContent("Target fast length") { Text("\(settings.targetHours) h") }
             }
+            Toggle("End at target length", isOn: $settings.autoEnd)
             Toggle("Ongoing fast notification", isOn: $ongoingNotification)
                 .onChange(of: ongoingNotification) { _, _ in Task { await ForgeFastingModel.shared.load(repo: repo) } }
             Toggle("Start a fast after logging dinner", isOn: $settings.afterDinner)

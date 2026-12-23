@@ -9391,6 +9391,7 @@ Traçar cada série como variação face à sua própria primeira medição colo
     <string name="fast_started">Jejum iniciado</string>
     <string name="fast_ended">Jejum terminado</string>
     <string name="fast_ongoing_notification">Notificação de jejum em curso</string>
+    <string name="fast_auto_end_at_target">Terminar ao atingir a duração alvo</string>
     <string name="fast_before_bed">Iniciar o jejum antes da hora habitual de deitar</string>
     <string name="fast_bed_lead">Tempo antes de deitar</string>
     <string name="fast_start_alert">Próximo início do jejum</string>

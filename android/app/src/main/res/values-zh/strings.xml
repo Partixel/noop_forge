@@ -9201,6 +9201,7 @@ NOOP 不设定固定阈值，而是从你自己的序列中读取该部位连续
     <string name="fast_started">已开始禁食</string>
     <string name="fast_ended">禁食已结束</string>
     <string name="fast_ongoing_notification">进行中的禁食通知</string>
+    <string name="fast_auto_end_at_target">达到目标时长时结束</string>
     <string name="fast_before_bed">在平时就寝前开始禁食</string>
     <string name="fast_bed_lead">睡前提前时间</string>
     <string name="fast_start_alert">禁食即将开始</string>

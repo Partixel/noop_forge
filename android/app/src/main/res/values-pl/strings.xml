@@ -9470,6 +9470,7 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="fast_started">Rozpoczęto post</string>
     <string name="fast_ended">Post zakończony</string>
     <string name="fast_ongoing_notification">Powiadomienie o trwającym poście</string>
+    <string name="fast_auto_end_at_target">Zakończ po osiągnięciu docelowego czasu</string>
     <string name="fast_before_bed">Rozpocznij post przed zwykłą porą snu</string>
     <string name="fast_bed_lead">Czas przed snem</string>
     <string name="fast_start_alert">Zbliżający się początek postu</string>

@@ -9381,6 +9381,7 @@ Plotting each series as change from its own first reading puts them on one scale
     <string name="fast_started">Fast started</string>
     <string name="fast_ended">Fast ended</string>
     <string name="fast_ongoing_notification">Ongoing fast notification</string>
+    <string name="fast_auto_end_at_target">End at target length</string>
     <string name="fast_before_bed">Start a fast before usual bedtime</string>
     <string name="fast_bed_lead">Time before bedtime</string>
     <string name="fast_start_alert">Upcoming fast start</string>

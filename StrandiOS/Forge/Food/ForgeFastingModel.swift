@@ -25,7 +25,8 @@ final class ForgeFastingModel: ObservableObject {
     /// Moves on every change the wearer made, so Today reads its timeline again.
     @Published private(set) var revision = 0
 
-    private var scheduledStart: Task<Void, Never>?
+    private var scheduledTransition: Task<Void, Never>?
+    private var transitionAt: Int?
 
     private init() {}
 
@@ -48,15 +49,17 @@ final class ForgeFastingModel: ObservableObject {
         let showingTimer = FastingLiveActivityController.shared.follow(running, now: now)
         FoodReminders.scheduleFasts(state.alerts, clearStart: showingTimer)
         if !loaded { loaded = true }
-        guard autoStart != state.due || scheduledStart == nil else { return }
-        scheduledStart?.cancel()
-        scheduledStart = nil
         autoStart = state.due
-        if let due = autoStart {
-            scheduledStart = Task { [weak self] in
+        let next = state.autoEndAt ?? state.due
+        guard next != transitionAt || scheduledTransition == nil else { return }
+        scheduledTransition?.cancel()
+        scheduledTransition = nil
+        transitionAt = next
+        if let due = next {
+            scheduledTransition = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(max(0, Double(due) - Date().timeIntervalSince1970)))
                 guard !Task.isCancelled else { return }
-                self?.scheduledStart = nil
+                self?.scheduledTransition = nil
                 await self?.changed(store)
             }
         }

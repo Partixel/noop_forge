@@ -27,7 +27,7 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
             if (inputData.getBoolean("updateTitle", false)) {
                 if (System.currentTimeMillis() / 1000 < event) return Result.retry()
                 val matches = if (start) state.running?.startTs == event || state.reminder == event
-                    else state.running?.targetEndTs == event
+                    else state.running?.targetEndTs == event || state.lastTargetEnd == event
                 if (matches) FastingNotification.updateReminderTitle(applicationContext, start, event)
                 return Result.success()
             }
@@ -50,7 +50,7 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
             return Result.success()
         }
         // An early wake must leave a worker for the pending start.
-        val due = state.due
+        val due = state.autoEndAt ?: state.due
         if (due != null && "$WORK:$due:0" in tags) return Result.retry()
         reconcile(applicationContext, state, fromWorker = true)
         FastingNotification.follow(applicationContext, state.running)
@@ -86,7 +86,8 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
             } catch (_: java.util.concurrent.ExecutionException) {
                 null
             }
-            if (!fromWorker || state.due != null) schedule(manager, tags, WORK, state.due)
+            val due = state.autoEndAt ?: state.due
+            if (!fromWorker || due != null) schedule(manager, tags, WORK, due)
             for (start in listOf(true, false)) {
                 val key = if (start) CoreFasting.START else CoreFasting.END
                 val alert = state.reminders.firstOrNull { it.start == start }

@@ -104,13 +104,26 @@ public enum FastingTimer {
     /// Both phones resolve scheduled starts before reading the timer and its meal prompt.
     public static func state(store: WhoopStore, now: Int, startLead: Int? = nil, endLead: Int? = nil,
                              bedtime: () async -> Int? = { nil }) async throws
-        -> (running: FastingWindow?, due: Int?, targetMinutes: Int, reminder: Int?, asksToEnd: Bool, alerts: [Reminder]) {
+        -> (running: FastingWindow?, due: Int?, autoEndAt: Int?, lastTargetEnd: Int?, targetMinutes: Int,
+            reminder: Int?, asksToEnd: Bool, alerts: [Reminder]) {
         let (running, settings, due) = try await resolve(store: store, now: now, bedtime: bedtime)
-        let lastEnd = running == nil ? try await store.latestFast()?.endTs : nil
-        let reminder = lastEnd.map { $0 + (24 - settings.targetHours) * 3600 }
-        let alerts = reminders(running: running, due: due, next: reminder, targetMinutes: settings.targetMinutes,
+        let latest = running == nil ? try await store.latestFast() : nil
+        let lastTargetEnd = latest.flatMap { fast in
+            fast.targetMinutes.flatMap { fast.endTs == fast.startTs + $0 * 60 ? fast.endTs : nil }
+        }
+        let reminder = latest?.endTs.map { $0 + (24 - settings.targetHours) * 3600 }
+        let autoEndAt = settings.autoEnd ? running.flatMap { fast in
+            fast.targetMinutes.map { fast.startTs + $0 * 60 }
+        } : nil
+        var alerts = reminders(running: running, due: due, next: reminder, targetMinutes: settings.targetMinutes,
                                startLead: startLead, endLead: endLead, now: now)
-        return (running, due, settings.targetMinutes, reminder, running?.mealAt != nil && running?.endAsked == false, alerts)
+        // A zero-minute reminder worker can arrive just after the timer closes the fast.
+        if settings.autoEnd, endLead == 0, let end = lastTargetEnd, (0...30).contains(now - end) {
+            alerts.removeAll { !$0.start }
+            alerts.append(Reminder(start: false, event: end, fire: end))
+        }
+        return (running, due, autoEndAt, lastTargetEnd, settings.targetMinutes, reminder,
+                running?.mealAt != nil && running?.endAsked == false, alerts)
     }
 
     /// Starts a fast at `now` aiming for `targetMinutes` (nil: no length). A fast that already runs is returned as
@@ -171,6 +184,7 @@ public enum FastingTimer {
         public var beforeBed = false
         public var leadMinutes = 240
         public var endWithFood = false
+        public var autoEnd = true
 
         public init() {}
 
@@ -180,6 +194,7 @@ public enum FastingTimer {
             beforeBed = values["fasting.beforeBed"] == 1
             if let lead = values["fasting.lead"] { leadMinutes = Int(lead) }
             endWithFood = values["fasting.endWithFood"] == 1
+            autoEnd = values["fasting.autoEnd"] != 0
             if let delay = values["fasting.delay"] { delayMinutes = Int(delay) }
         }
     }
@@ -194,7 +209,8 @@ public enum FastingTimer {
         let delay = min(720, max(0, settings.delayMinutes)) / 5 * 5
         var changes: [String: Double] = ["fasting.delay": Double(delay),
                                          "fasting.afterDinner": settings.afterDinner ? 1 : 0,
-                                         "fasting.endWithFood": settings.endWithFood ? 1 : 0]
+                                         "fasting.endWithFood": settings.endWithFood ? 1 : 0,
+                                         "fasting.autoEnd": settings.autoEnd ? 1 : 0]
         let lead = min(720, max(15, settings.leadMinutes)) / 15 * 15
         changes["fasting.beforeBed"] = settings.beforeBed ? 1 : 0
         changes["fasting.lead"] = Double(lead)
@@ -218,7 +234,10 @@ public enum FastingTimer {
         -> (running: FastingWindow?, settings: Automation, due: Int?) {
         let values = try await store.fastingSettings()
         let settings = Automation(values)
-        if let running = try await store.runningFast() { return (running, settings, nil) }
+        if let running = try await store.runningFast(),
+           let active = try await resolveTarget(running, autoEnd: settings.autoEnd, store: store, now: now) {
+            return (active, settings, nil)
+        }
         var bed = settings.beforeBed ? Int(values["fasting.bedDue"] ?? 0) : 0
         if settings.beforeBed, bed == 0,
            let minute = await bedtime(),
@@ -235,10 +254,23 @@ public enum FastingTimer {
             }
             let fast = FastingWindow(startTs: due, targetMinutes: settings.targetMinutes, createdTs: now)
             let started = try await store.beginFast(fast, scheduled: due, bedtime: due == bed)
-            if let started { return (started, settings, nil) }
+            if let started {
+                let active = try await resolveTarget(started, autoEnd: settings.autoEnd, store: store, now: now)
+                if let active { return (active, settings, nil) }
+                return try await resolve(store: store, now: now, bedtime: bedtime)
+            }
             return (try await store.runningFast(), settings, nil)
         }
         return (nil, settings, nil)
+    }
+
+    private static func resolveTarget(_ fast: FastingWindow, autoEnd: Bool, store: WhoopStore,
+                                      now: Int) async throws -> FastingWindow? {
+        guard autoEnd, let target = fast.targetMinutes, target > 0, fast.startTs + target * 60 <= now else {
+            return fast
+        }
+        try await store.finishFastAtTarget(now: now)
+        return try await store.runningFast()
     }
 
     static func bedtimeStart(now: Int, minute: Int, lead: Int, calendar: Calendar = .current) -> Int? {

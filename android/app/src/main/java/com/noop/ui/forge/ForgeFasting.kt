@@ -87,8 +87,9 @@ internal fun rememberFastingDay(day: String, pageRevision: Int): CoreFasting.Sta
         FastingNotification.follow(context, read?.running)
     }
     val s = state ?: return null
-    LaunchedEffect(s.due) {
-        val due = s.due ?: return@LaunchedEffect
+    val transitionAt = s.autoEndAt ?: s.due
+    LaunchedEffect(transitionAt) {
+        val due = transitionAt ?: return@LaunchedEffect
         kotlinx.coroutines.delay((due * 1000 - System.currentTimeMillis()).coerceAtLeast(0))
         withContext(Dispatchers.IO) { FastingStartWorker.refresh(context) }
     }

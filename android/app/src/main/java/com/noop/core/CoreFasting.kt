@@ -28,11 +28,11 @@ object CoreFasting {
     data class State(
         val reminders: List<Reminder>,
         val running: Running?, val asksToEnd: Boolean, val defaultTargetMinutes: Int, val reminder: Long?, val choicesHours: List<Int>,
-        val ended: List<Line>, val due: Long?,
+        val ended: List<Line>, val due: Long?, val autoEndAt: Long?, val lastTargetEnd: Long?,
     )
 
     data class Automation(val afterDinner: Boolean, val delayMinutes: Int, val endWithFood: Boolean,
-                          val targetHours: Int, val beforeBed: Boolean, val leadMinutes: Int)
+                          val targetHours: Int, val beforeBed: Boolean, val leadMinutes: Int, val autoEnd: Boolean)
 
     fun automation(context: Context, update: Automation? = null): Automation? {
         CoreRead.open(context)
@@ -41,11 +41,11 @@ object CoreFasting {
             args.put("targetHours", update.targetHours)
             args.put("afterDinner", update.afterDinner).put("delayMinutes", update.delayMinutes)
                 .put("beforeBed", update.beforeBed).put("leadMinutes", update.leadMinutes)
-                .put("endWithFood", update.endWithFood)
+                .put("endWithFood", update.endWithFood).put("autoEnd", update.autoEnd)
         }
         val value = obj("fasting.automation", args) ?: return null
         return Automation(value.getBoolean("afterDinner"), value.getInt("delayMinutes"), value.getBoolean("endWithFood"),
-                          value.getInt("targetHours"), value.getBoolean("beforeBed"), value.getInt("leadMinutes"))
+                          value.getInt("targetHours"), value.getBoolean("beforeBed"), value.getInt("leadMinutes"), value.optBoolean("autoEnd", true))
     }
 
     /** The running fast, the pending meal question, the configured length and the fasts that ended in the last [days]. */
@@ -62,7 +62,7 @@ object CoreFasting {
                 val alert = alerts.getJSONObject(index)
                 Reminder(alert.getBoolean("start"), alert.getLong("event"), alert.getLong("fire"))
             },
-            due = o.long("due"),
+            due = o.long("due"), autoEndAt = o.long("autoEndAt"), lastTargetEnd = o.long("lastTargetEnd"),
             running = o.optJSONObject("running")?.let(::running),
             asksToEnd = o.optBoolean("asksToEnd"),
             defaultTargetMinutes = o.getInt("defaultTargetMinutes"), reminder = o.long("reminder"),

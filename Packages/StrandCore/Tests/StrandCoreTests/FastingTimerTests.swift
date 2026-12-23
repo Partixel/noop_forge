@@ -177,21 +177,70 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(state.alerts.map(\.fire), [now - 3600 + 16 * 3600])
     }
 
-    func testEditingStartFinishesOnlyWhenTheNewTargetHasPassed() async throws {
+    func testAutoEndRecordsTheTargetOnLateRefreshAndPreservesZeroLeadReminder() async throws {
+        let now = 1_766_000_000
+        let store = try await WhoopStore.inMemory()
+        let defaults = try await FastingTimer.automation(store: store)
+        XCTAssertTrue(defaults.autoEnd)
+        let fast = try await FastingTimer.start(store: store, now: now, targetMinutes: 60)
+        let early = try await FastingTimer.state(store: store, now: now + 1800, endLead: 0)
+        XCTAssertEqual(early.autoEndAt, now + 3600)
+
+        let finished = try await FastingTimer.state(store: store, now: now + 3610, endLead: 0)
+        XCTAssertNil(finished.running)
+        XCTAssertNil(finished.autoEndAt)
+        XCTAssertEqual(finished.lastTargetEnd, now + 3600)
+        XCTAssertEqual(finished.alerts.map(\.fire), [now + 3600])
+        let saved = try await store.latestFast()
+        XCTAssertEqual(saved?.id, fast.id)
+        XCTAssertEqual(saved?.endTs, now + 3600)
+    }
+
+    func testLateAutoStartRecordsBothScheduledEndpoints() async throws {
+        let store = try await WhoopStore.inMemory()
+        let now = 1_766_000_000
+        var settings = FastingTimer.Automation()
+        settings.beforeBed = true
+        settings.targetHours = 1
+        try await FastingTimer.configure(settings, store: store)
+        let due = now - 7200
+        try await store.setCoreSetting("fasting.bedDue", Double(due))
+        let state = try await FastingTimer.state(store: store, now: now)
+        XCTAssertNil(state.running)
+        let saved = try await store.latestFast()
+        XCTAssertEqual(saved?.startTs, due)
+        XCTAssertEqual(saved?.endTs, due + 3600)
+    }
+
+    func testAutoEndCanBeDisabledAndUntimedFastsStayOpen() async throws {
+        let now = 1_766_000_000
+        let store = try await WhoopStore.inMemory()
+        var settings = FastingTimer.Automation()
+        settings.autoEnd = false
+        try await FastingTimer.configure(settings, store: store)
+        let fast = try await FastingTimer.start(store: store, now: now - 900, targetMinutes: 60)
+        let edited = try await FastingTimer.edit(store: store, id: fast.id, start: now - 7200, end: nil, now: now)
+        XCTAssertTrue(edited)
+        let open = try await FastingTimer.state(store: store, now: now)
+        XCTAssertEqual(open.running?.id, fast.id)
+        XCTAssertNil(open.autoEndAt)
+
+        settings.autoEnd = true
+        try await FastingTimer.configure(settings, store: store)
+        let finished = try await FastingTimer.state(store: store, now: now)
+        XCTAssertNil(finished.running)
+        let untimed = try await FastingTimer.start(store: store, now: now, targetMinutes: nil)
+        let later = try await FastingTimer.state(store: store, now: now + 48 * 3600)
+        XCTAssertEqual(later.running?.id, untimed.id)
+        XCTAssertNil(later.autoEndAt)
+    }
+
+    func testEditingStartFinishesAtTheRevisedTarget() async throws {
         let now = 1_766_000_000
         let store = try await WhoopStore.inMemory()
         let fast = try await FastingTimer.start(store: store, now: now - 900, targetMinutes: 60)
-
-        let atTarget = try await FastingTimer.edit(store: store, id: fast.id, start: now - 3600, end: nil, now: now)
-        XCTAssertTrue(atTarget)
-        let running = try await store.runningFast()
-        XCTAssertEqual(running?.id, fast.id)
-
-        let finished = try await FastingTimer.edit(store: store, id: fast.id, start: now - 7200, end: nil, now: now)
-        XCTAssertTrue(finished)
-        let state = try await FastingTimer.state(store: store, now: now, endLead: 0)
-        XCTAssertNil(state.running)
-        XCTAssertTrue(state.alerts.isEmpty)
+        let edited = try await FastingTimer.edit(store: store, id: fast.id, start: now - 7200, end: nil, now: now)
+        XCTAssertTrue(edited)
         let latest = try await store.latestFast()
         XCTAssertEqual(latest?.id, fast.id)
         XCTAssertEqual(latest?.endTs, now - 3600)

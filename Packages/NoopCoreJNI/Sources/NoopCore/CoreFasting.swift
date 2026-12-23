@@ -8,6 +8,8 @@ enum CoreFasting {
     struct StateWire: Encodable {
         var due: Int?
         var reminders: [FastingTimer.Reminder]
+        var autoEndAt: Int?
+        var lastTargetEnd: Int?
         var running: FastingTimer.Status?
         /// A meal was logged during the running fast and its question waits.
         var asksToEnd: Bool
@@ -38,6 +40,7 @@ enum CoreFasting {
                     if let hours = int("targetHours") { settings.targetHours = hours }
                     if let enabled = args["beforeBed"] as? Bool { settings.beforeBed = enabled }
                     if let lead = int("leadMinutes") { settings.leadMinutes = lead }
+                    if let enabled = args["autoEnd"] as? Bool { settings.autoEnd = enabled }
                     settings.afterDinner = start
                     settings.delayMinutes = delay
                     settings.endWithFood = end
@@ -58,7 +61,8 @@ enum CoreFasting {
                 } else {
                     ended = []
                 }
-                return CoreRead.json(StateWire(due: state.due, reminders: state.alerts, running: state.running.map { FastingTimer.status($0, now: now) },
+                return CoreRead.json(StateWire(due: state.due, reminders: state.alerts, autoEndAt: state.autoEndAt,
+                                               lastTargetEnd: state.lastTargetEnd, running: state.running.map { FastingTimer.status($0, now: now) },
                                                asksToEnd: state.asksToEnd,
                                                defaultTargetMinutes: state.targetMinutes, reminder: state.reminder,
                                                choicesHours: FastingTimer.targetHours(defaultMinutes: state.targetMinutes),

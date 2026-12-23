@@ -9321,6 +9321,7 @@ Jede Reihe als Veränderung gegenüber ihrer eigenen ersten Messung zu zeichnen 
     <string name="fast_started">Fasten begonnen</string>
     <string name="fast_ended">Fasten beendet</string>
     <string name="fast_ongoing_notification">Benachrichtigung für laufendes Fasten</string>
+    <string name="fast_auto_end_at_target">Bei Zieldauer beenden</string>
     <string name="fast_before_bed">Fasten vor der üblichen Schlafenszeit beginnen</string>
     <string name="fast_bed_lead">Zeit vor dem Schlafengehen</string>
     <string name="fast_start_alert">Bevorstehender Fastenbeginn</string>
