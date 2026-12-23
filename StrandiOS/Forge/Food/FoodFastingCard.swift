@@ -117,17 +117,18 @@ struct FoodFastingCard: View {
                 if fasting.running == nil { onManualChange(false, offset) }
             }
         }
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 icon
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 12) {
                         Text("Fasting since \(start.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale)))")
                             .font(ForgeFont.caption).foregroundStyle(ForgeColor.secondary)
                         Button { editing = FastEdit(id: fast.id, startTs: fast.startTs, endTs: nil) } label: {
                             Image(systemName: "pencil")
                                 .font(ForgeFont.caption)
-                                .padding(8)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)

@@ -207,7 +207,7 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
     LaunchedEffect(running.id) { while (true) { now = System.currentTimeMillis() / 1000; delay(1000) } }
     val elapsed = (now - running.startTs).coerceAtLeast(0)
     val startText = remember(running.startTs) { clockText(running.startTs) }
-    Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space2)) {
+    Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             FastingIcon()
             Spacer(Modifier.width(ForgeMetrics.space3))
@@ -216,7 +216,7 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
                     Text(stringResource(R.string.w23_fasting_since, startText),
                         modifier = Modifier.weight(1f, fill = false), style = Forge.type.footnote,
                         color = Forge.colors.textSecondary)
-                    IconButton(onClick = onEdit) {
+                    IconButton(onClick = onEdit, modifier = Modifier.height(ForgeMetrics.space6)) {
                         Icon(Icons.Rounded.Edit, stringResource(R.string.forge_lay_edit),
                             modifier = Modifier.size(ForgeMetrics.space4), tint = Forge.colors.textSecondary)
                     }
@@ -237,7 +237,7 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
                 else remember(end, today, zone) { deadlineText(end) }
             stringResource(R.string.w23_notif_until, time)
         }
-        FastingLengthMenu(running.targetMinutes, choicesHours, label = endText, pick = onLength)
+        FastingLengthMenu(running.targetMinutes, choicesHours, label = endText, compact = true, pick = onLength)
     }
 }
 
@@ -335,10 +335,10 @@ private fun FastingPill(text: String, icon: androidx.compose.ui.graphics.vector.
 
 /** The length picker: no set length, or one of the core's plain choices. */
 @Composable
-private fun FastingLengthMenu(selected: Int?, choicesHours: List<Int>, label: String? = null, pick: (Int?) -> Unit) {
+private fun FastingLengthMenu(selected: Int?, choicesHours: List<Int>, label: String? = null, compact: Boolean = false, pick: (Int?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.heightIn(min = 36.dp).clickable(role = Role.Button) { open = true }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = if (compact) ForgeMetrics.space6 else 36.dp).clickable(role = Role.Button) { open = true }, verticalAlignment = Alignment.CenterVertically) {
             Text(label ?: selected?.let { stringResource(R.string.w23_length, hoursText(it / 60)) } ?: stringResource(R.string.w23_no_length),
                  style = Forge.type.footnote, color = Forge.colors.nutritionInk)
             Icon(Icons.Rounded.UnfoldMore, null, tint = Forge.colors.nutritionInk, modifier = Modifier.size(14.dp))
