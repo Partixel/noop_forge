@@ -418,14 +418,12 @@ internal object FastingNotification {
 
     @SuppressLint("MissingPermission")
     fun remind(context: Context, reminder: CoreFasting.Reminder) {
-        val channel = FoodReminderWorker.CHANNEL
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return
-        manager.createNotificationChannel(NotificationChannel(channel,
-            context.getString(R.string.food_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        ensureChannel(context)
         val id = reminderId(reminder.start)
         val title = reminderTitle(reminder.start, System.currentTimeMillis() / 1000 >= reminder.event)
-        val notification = NotificationCompat.Builder(context, channel)
+        val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_heart)
             .setContentTitle(context.getString(title))
             .setContentText(clockText(reminder.event))
@@ -435,7 +433,7 @@ internal object FastingNotification {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(true)
             .build()
-        com.noop.notif.WristNotifications.post(context, channel, id, notification)
+        com.noop.notif.WristNotifications.post(context, CHANNEL, id, notification)
     }
 
     @SuppressLint("MissingPermission") // Only updates an existing notification.

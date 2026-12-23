@@ -80,7 +80,7 @@ internal object NoopWristChannels {
 
     fun shared(id: String): Boolean = when (id) {
         ScheduledReportNotifier.CHANNEL_ID, BatteryAlertNotifier.CHANNEL_ID, CoachReminders.CHANNEL_ID,
-        BodyReminderWorker.CHANNEL, GoalNoticeNotifier.CHANNEL_ID, FoodReminderWorker.CHANNEL,
+        BodyReminderWorker.CHANNEL, GoalNoticeNotifier.CHANNEL_ID, FoodReminderWorker.CHANNEL, FastingNotification.CHANNEL,
         AppMessageNotifier.MESSAGES_CHANNEL -> true
         else -> false
     }
@@ -106,12 +106,13 @@ internal object NoopWristChannels {
         CoachReminders.CHANNEL_ID -> !NoopPrefs.coachEnabled(context) ||
             (!CoachReminders.checkIn(context).enabled && !CoachReminders.planRemindersEnabled(context))
         FertileReminderWorker.CHANNEL -> !NoopPrefs.cycleTracking(context) || !CyclePagePrefs.reminder(context)
-        FastingNotification.CHANNEL -> !FastingNotification.enabled(context)
-        FoodReminderWorker.CHANNEL -> {
+        FastingNotification.CHANNEL -> {
             val prefs = NoopPrefs.of(context)
-            !FoodReminders.on(context, FoodReminders.MORNING) && !FoodReminders.on(context, FoodReminders.EVENING) &&
+            !FastingNotification.enabled(context) &&
                 !prefs.getBoolean(CoreFasting.START, false) && !prefs.getBoolean(CoreFasting.END, false)
         }
+        FoodReminderWorker.CHANNEL ->
+            !FoodReminders.on(context, FoodReminders.MORNING) && !FoodReminders.on(context, FoodReminders.EVENING)
         GoalNoticeNotifier.CHANNEL_ID -> GoalNoticeNotifier.Kind.entries.none { GoalNoticeNotifier.isOn(context, it) } &&
             GoalNoticeNotifier.PeriodKind.entries.none { GoalNoticeNotifier.isOn(context, it) }
         IllnessAlertNotifier.CHANNEL_ID -> !NoopPrefs.illnessWatch(context)

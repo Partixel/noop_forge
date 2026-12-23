@@ -611,7 +611,7 @@ internal fun FastReminderRows(start: Boolean) {
     if (enabled) {
         GoalStepper(stringResource(R.string.fast_alert_lead), stringResource(R.string.forge_plan_minutes, minutes),
             { save(true, minutes - 5) }, { save(true, minutes + 5) })
-        WristChannelShortcut(FoodReminderWorker.CHANNEL)
+        WristChannelShortcut(FastingNotification.CHANNEL)
     }
 }
 
