@@ -28,7 +28,13 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
                 if (System.currentTimeMillis() / 1000 < event) return Result.retry()
                 val matches = if (start) state.running?.startTs == event || state.reminder == event
                     else state.running?.targetEndTs == event || state.lastTargetEnd == event
-                if (matches) FastingNotification.updateReminderTitle(applicationContext, start, event)
+                if (matches) {
+                    FastingNotification.updateReminderTitle(applicationContext, start, event)
+                    val running = state.running
+                    if (!start && running != null && running.targetEndTs == event) {
+                        FastingNotification.restoreTimerTitle(applicationContext, running)
+                    }
+                }
                 return Result.success()
             }
             val alert = state.reminders.firstOrNull { it.event == event && it.fire == fire && it.start == start }
@@ -39,7 +45,9 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
                 val prefs = com.noop.ui.NoopPrefs.of(applicationContext)
                 val key = if (alert.start) CoreFasting.START else CoreFasting.END
                 if (prefs.getLong("$key.sent", 0) != event) {
-                    FastingNotification.remind(applicationContext, alert)
+                    if (start || !FastingNotification.alertTimerEnding(applicationContext, state.running, event)) {
+                        FastingNotification.remind(applicationContext, alert)
+                    }
                     if (alert.fire < event && System.currentTimeMillis() / 1000 < event) {
                         schedule(WorkManager.getInstance(applicationContext), null, "$key.title", event,
                             workDataOf("event" to event, "start" to start, "updateTitle" to true))

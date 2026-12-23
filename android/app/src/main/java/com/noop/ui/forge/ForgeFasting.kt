@@ -399,7 +399,28 @@ internal object FastingNotification {
     fun follow(context: Context, running: CoreFasting.Running?) {
         val manager = NotificationManagerCompat.from(context)
         if (running == null || !enabled(context)) { manager.cancel(ID); return }
-        if (!manager.areNotificationsEnabled()) return
+        val prefs = com.noop.ui.NoopPrefs.of(context)
+        val end = running.targetEndTs
+        val endingSoon = end != null && end > System.currentTimeMillis() / 1000 &&
+            prefs.getBoolean(CoreFasting.END, false) && prefs.getLong("${CoreFasting.END}.sent", 0) == end
+        postTimer(context, running, endingSoon, alert = false)
+    }
+
+    fun alertTimerEnding(context: Context, running: CoreFasting.Running?, event: Long): Boolean {
+        if (running == null || running.targetEndTs != event || event <= System.currentTimeMillis() / 1000 ||
+            !enabled(context)) return false
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (activeReminder(manager, ID, running.startTs) == null) return false
+        return postTimer(context, running, endingSoon = true, alert = true)
+    }
+
+    fun restoreTimerTitle(context: Context, running: CoreFasting.Running) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (activeReminder(manager, ID, running.startTs) != null) follow(context, running)
+    }
+
+    private fun postTimer(context: Context, running: CoreFasting.Running, endingSoon: Boolean, alert: Boolean): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         ensureChannel(context)
         val text = running.targetEndTs?.let { context.getString(R.string.fast_notification_ends_at, clockText(it)) }
         val endIntent = Intent(context, EndFastReceiver::class.java)
@@ -407,21 +428,21 @@ internal object FastingNotification {
         val endAction = PendingIntent.getBroadcast(context, ID, endIntent, PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_heart)
-            .setContentTitle(context.getString(R.string.w23_fasting))
+            .setContentTitle(context.getString(if (endingSoon) R.string.fast_end_alert_title else R.string.w23_fasting))
             .apply { if (text != null) setContentText(text) }
             .setUsesChronometer(true)
             .setWhen(running.startTs * 1000)
             .setShowWhen(true)
             .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
+            .setOnlyAlertOnce(!alert)
+            .setSilent(!alert)
             .addAction(0, context.getString(R.string.fast_end_now), endAction)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(PendingIntent.getActivity(context, ID, com.noop.ui.appLaunchIntent(context),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .build()
-        runCatching { com.noop.notif.WristNotifications.post(context, ID, n) }
+        return runCatching { com.noop.notif.WristNotifications.post(context, ID, n, alertUpdate = alert) }.isSuccess
     }
 
     @SuppressLint("MissingPermission")
@@ -490,8 +511,8 @@ internal object FastingNotification {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(CHANNEL) != null) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.w23_channel), NotificationManager.IMPORTANCE_LOW)
-                .apply { setSound(null, null); enableVibration(false); setShowBadge(false) })
+            NotificationChannel(CHANNEL, context.getString(R.string.w23_channel), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { setShowBadge(false) })
     }
 }
 

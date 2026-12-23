@@ -62,15 +62,16 @@ internal object WristNotifications {
         wristOnly(channel)
     }
 
-    fun post(context: Context, id: Int, notification: Notification) = post(context, null, id, notification)
+    fun post(context: Context, id: Int, notification: Notification, alertUpdate: Boolean = false) =
+        post(context, null, id, notification, alertUpdate)
 
     @SuppressLint("MissingPermission") // Each sender handles permission to post its phone notification.
-    fun post(context: Context, tag: String?, id: Int, notification: Notification) {
+    fun post(context: Context, tag: String?, id: Int, notification: Notification, alertUpdate: Boolean = false) {
         NotificationManagerCompat.from(context).notify(tag, id, notification)
-        posted(context, id, notification, tag)
+        posted(context, id, notification, tag, alertUpdate)
     }
 
-    fun posted(context: Context, id: Int, notification: Notification, tag: String? = null) {
+    fun posted(context: Context, id: Int, notification: Notification, tag: String? = null, alertUpdate: Boolean = false) {
         val app = context.applicationContext as? NoopApplication ?: return
         val channel = notification.channelId ?: return
         val identity = AlertKey(AlertSource.Own, id.toString(), tag)
@@ -89,7 +90,8 @@ internal object WristNotifications {
             val post = CoreWrist.Post(
                 update = !shown.add(identity),
                 groupSummary = flags and Notification.FLAG_GROUP_SUMMARY != 0,
-                ongoing = updating,
+                // An explicit reminder can reuse an ongoing timer without being a routine status update.
+                ongoing = updating && !alertUpdate,
                 onlyAlertOnce = flags and Notification.FLAG_ONLY_ALERT_ONCE != 0,
             )
             // The core refuses a post without a linked strap, so an unbuilt client counts as unlinked.
