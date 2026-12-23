@@ -397,8 +397,12 @@ internal object FastingNotification {
 
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled()
     fun follow(context: Context, running: CoreFasting.Running?) {
-        val manager = NotificationManagerCompat.from(context)
-        if (running == null || !enabled(context)) { manager.cancel(ID); return }
+        if (running == null || !enabled(context)) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            // An upcoming start can occupy the same slot before the ongoing timer exists.
+            if (activeReminder(manager, ID)?.isOngoing() == true) manager.cancel(ID)
+            return
+        }
         val prefs = com.noop.ui.NoopPrefs.of(context)
         val end = running.targetEndTs
         val endingSoon = end != null && end > System.currentTimeMillis() / 1000 &&
@@ -410,13 +414,13 @@ internal object FastingNotification {
         if (running == null || running.targetEndTs != event || event <= System.currentTimeMillis() / 1000 ||
             !enabled(context)) return false
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (activeReminder(manager, ID, running.startTs) == null) return false
+        if (activeReminder(manager, ID, running.startTs)?.isOngoing() != true) return false
         return postTimer(context, running, endingSoon = true, alert = true)
     }
 
     fun restoreTimerTitle(context: Context, running: CoreFasting.Running) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (activeReminder(manager, ID, running.startTs) != null) follow(context, running)
+        if (activeReminder(manager, ID, running.startTs)?.isOngoing() == true) follow(context, running)
     }
 
     private fun postTimer(context: Context, running: CoreFasting.Running, endingSoon: Boolean, alert: Boolean): Boolean {
@@ -446,11 +450,11 @@ internal object FastingNotification {
     }
 
     @SuppressLint("MissingPermission")
-    fun remind(context: Context, reminder: CoreFasting.Reminder) {
+    fun remind(context: Context, reminder: CoreFasting.Reminder, useTimerSlot: Boolean) {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return
         ensureChannel(context)
-        val id = reminderId(reminder.start)
+        val id = if (useTimerSlot && enabled(context)) ID else reminderId(reminder.start)
         val title = reminderTitle(reminder.start, System.currentTimeMillis() / 1000 >= reminder.event)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_heart)
@@ -468,8 +472,9 @@ internal object FastingNotification {
     @SuppressLint("MissingPermission") // Only updates an existing notification.
     fun updateReminderTitle(context: Context, start: Boolean, event: Long) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val id = reminderId(start)
-        val notification = activeReminder(manager, id, event) ?: return
+        val timerSlot = if (start) activeReminder(manager, ID, event)?.takeUnless { it.isOngoing() } else null
+        val id = if (timerSlot != null) ID else reminderId(start)
+        val notification = timerSlot ?: activeReminder(manager, id, event) ?: return
         val title = context.getString(reminderTitle(start, reached = true))
         if (notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE) == title) return
         val updated = android.app.Notification.Builder.recoverBuilder(context, notification)
@@ -492,10 +497,12 @@ internal object FastingNotification {
         return true
     }
 
-    private fun activeReminder(manager: NotificationManager, id: Int, event: Long) =
+    private fun activeReminder(manager: NotificationManager, id: Int, event: Long? = null) =
         manager.activeNotifications.firstOrNull {
-            it.tag == null && it.id == id && it.notification.`when` == event * 1000
+            it.tag == null && it.id == id && (event == null || it.notification.`when` == event * 1000)
         }?.notification
+
+    private fun android.app.Notification.isOngoing() = flags and android.app.Notification.FLAG_ONGOING_EVENT != 0
 
     private fun reminderId(start: Boolean) = if (start) ID + 1 else ID + 2
 

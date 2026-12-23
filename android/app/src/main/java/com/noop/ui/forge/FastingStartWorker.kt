@@ -46,7 +46,7 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
                 val key = if (alert.start) CoreFasting.START else CoreFasting.END
                 if (prefs.getLong("$key.sent", 0) != event) {
                     if (start || !FastingNotification.alertTimerEnding(applicationContext, state.running, event)) {
-                        FastingNotification.remind(applicationContext, alert)
+                        FastingNotification.remind(applicationContext, alert, useTimerSlot = start && state.due == event)
                     }
                     if (alert.fire < event && System.currentTimeMillis() / 1000 < event) {
                         schedule(WorkManager.getInstance(applicationContext), null, "$key.title", event,
