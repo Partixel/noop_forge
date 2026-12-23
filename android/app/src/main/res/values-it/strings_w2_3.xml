@@ -24,7 +24,7 @@
     <string name="w23_meal_question_body">È stato registrato un pasto mentre il tuo digiuno è in corso. Se lo termini, il digiuno viene contato fino al pasto.</string>
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Timer del digiuno</string>
-    <string name="w23_notif_until">Durata scelta fino alle %1$s</string>
+    <string name="fast_length_until">%1$d h di digiuno fino alle %2$s</string>
     <string name="fast_notification_ends_at">Termina alle %1$s</string>
     <string name="fast_target_time_reached">Durata di digiuno obiettivo raggiunta</string>
     <string name="fast_notification_reached_at">Raggiunta alle %1$s</string>

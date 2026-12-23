@@ -21,7 +21,7 @@
     <string name="w23_meal_question">Esta refeição terminou o teu jejum?</string>
     <string name="w23_meal_question_body">Foi registada uma refeição enquanto o teu jejum decorre. Terminá-lo conta o jejum até à refeição.</string>
     <string name="w23_channel">Temporizador de jejum</string>
-    <string name="w23_notif_until">Duração escolhida até %1$s</string>
+    <string name="fast_length_until">%1$d h de jejum até às %2$s</string>
     <string name="fast_notification_ends_at">Termina às %1$s</string>
     <string name="fast_target_time_reached">Tempo de jejum alvo atingido</string>
     <string name="fast_notification_reached_at">Atingido às %1$s</string>

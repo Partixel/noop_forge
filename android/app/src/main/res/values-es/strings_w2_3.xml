@@ -24,7 +24,7 @@
     <string name="w23_meal_question_body">Se registró una comida mientras tu ayuno está en curso. Al terminarlo, el ayuno cuenta hasta la comida.</string>
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Temporizador de ayuno</string>
-    <string name="w23_notif_until">Duración elegida hasta las %1$s</string>
+    <string name="fast_length_until">%1$d h de ayuno hasta las %2$s</string>
     <string name="fast_notification_ends_at">Termina a las %1$s</string>
     <string name="fast_target_time_reached">Objetivo de ayuno alcanzado</string>
     <string name="fast_notification_reached_at">Alcanzado a las %1$s</string>

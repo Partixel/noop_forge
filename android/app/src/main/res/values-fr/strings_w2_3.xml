@@ -24,7 +24,7 @@
     <string name="w23_meal_question_body">Un repas a été enregistré pendant ton jeûne. En le terminant, le jeûne est compté jusqu\'au repas.</string>
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Minuteur de jeûne</string>
-    <string name="w23_notif_until">Durée choisie jusqu\'à %1$s</string>
+    <string name="fast_length_until">%1$d h de jeûne jusqu’à %2$s</string>
     <string name="fast_notification_ends_at">Se termine à %1$s</string>
     <string name="fast_target_time_reached">Durée de jeûne cible atteinte</string>
     <string name="fast_notification_reached_at">Atteinte à %1$s</string>

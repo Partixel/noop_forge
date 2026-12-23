@@ -24,7 +24,7 @@
     <string name="w23_meal_question_body">Во время поста записан приём пищи. Если завершить пост, он будет засчитан до этого приёма.</string>
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Таймер поста</string>
-    <string name="w23_notif_until">Выбранная длительность до %1$s</string>
+    <string name="fast_length_until">%1$d ч голодания до %2$s</string>
     <string name="fast_notification_ends_at">Заканчивается в %1$s</string>
     <string name="fast_target_time_reached">Цель голодания достигнута</string>
     <string name="fast_notification_reached_at">Достигнута в %1$s</string>

@@ -24,7 +24,7 @@
     <string name="w23_meal_question_body">A meal was logged while your fast runs. Ending it counts the fast up to the meal.</string>
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Fasting timer</string>
-    <string name="w23_notif_until">Chosen length until %1$s</string>
+    <string name="fast_length_until">%1$dh fast until %2$s</string>
     <string name="fast_notification_ends_at">Ends at %1$s</string>
     <string name="fast_target_time_reached">Target fast time reached</string>
     <string name="fast_notification_reached_at">Reached at %1$s</string>

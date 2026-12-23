@@ -21,7 +21,7 @@
     <string name="w23_meal_question">这一餐结束了你的断食吗？</string>
     <string name="w23_meal_question_body">在你断食期间记录了一餐。结束断食会把断食时长计到这一餐为止。</string>
     <string name="w23_channel">断食计时器</string>
-    <string name="w23_notif_until">所选时长截止到 %1$s</string>
+    <string name="fast_length_until">%1$d 小时禁食，截止到 %2$s</string>
     <string name="fast_notification_ends_at">于 %1$s 结束</string>
     <string name="fast_target_time_reached">已达到目标禁食时长</string>
     <string name="fast_notification_reached_at">达到时间：%1$s</string>

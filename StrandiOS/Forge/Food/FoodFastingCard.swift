@@ -146,7 +146,9 @@ struct FoodFastingCard: View {
                     }
                 }
             }
-            let endLabel = status.targetEndTs.map { String(localized: "Until \(targetEndText($0))") }
+            let endLabel = fast.targetMinutes.flatMap { minutes in
+                status.targetEndTs.map { String(localized: "\(minutes / 60)h fast until \(targetEndText($0))") }
+            }
             lengthMenu(selected: fast.targetMinutes, label: endLabel) { minutes in
                 Task { await fasting.setTarget(minutes, repo: repo) }
             }

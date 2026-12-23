@@ -229,13 +229,14 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
                 }
             }
         }
-        val endText = running.targetEndTs?.let { end ->
+        val endText = running.targetMinutes?.let { length ->
+            val end = running.targetEndTs ?: return@let null
             val zone = ZoneId.systemDefault()
             val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
             val tomorrow = Instant.ofEpochSecond(end).atZone(zone).toLocalDate() == today.plusDays(1)
             val time = if (tomorrow) "${stringResource(R.string.forge_nx_tomorrow)}, ${clockText(end)}"
                 else remember(end, today, zone) { deadlineText(end) }
-            stringResource(R.string.w23_notif_until, time)
+            stringResource(R.string.fast_length_until, length / 60, time)
         }
         FastingLengthMenu(running.targetMinutes, choicesHours, label = endText, compact = true, pick = onLength)
     }
