@@ -397,7 +397,7 @@ internal object FastingNotification {
         if (running == null || !enabled(context)) { manager.cancel(ID); return }
         if (!manager.areNotificationsEnabled()) return
         ensureChannel(context)
-        val text = running.targetEndTs?.let { context.getString(R.string.w23_notif_until, clockText(it)) }
+        val text = running.targetEndTs?.let { context.getString(R.string.fast_notification_ends_at, clockText(it)) }
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_heart)
             .setContentTitle(context.getString(R.string.w23_fasting))

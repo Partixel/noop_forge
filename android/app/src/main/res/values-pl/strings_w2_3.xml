@@ -24,6 +24,7 @@
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Timer postu</string>
     <string name="w23_notif_until">Wybrana długość do %1$s</string>
+    <string name="fast_notification_ends_at">Kończy się o %1$s</string>
     <!-- Quick Settings tiles -->
     <string name="w23_tile_sync">Synchronizuj opaskę</string>
     <string name="w23_tile_live_hr">Tętno na żywo</string>

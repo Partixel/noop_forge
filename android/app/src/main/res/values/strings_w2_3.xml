@@ -24,6 +24,7 @@
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Fasting timer</string>
     <string name="w23_notif_until">Chosen length until %1$s</string>
+    <string name="fast_notification_ends_at">Ends at %1$s</string>
     <!-- Quick Settings tiles -->
     <string name="w23_tile_sync">Sync strap</string>
     <string name="w23_tile_live_hr">Live heart rate</string>

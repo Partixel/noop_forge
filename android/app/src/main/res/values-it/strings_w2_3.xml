@@ -24,6 +24,7 @@
     <!-- The ongoing notification while a fast runs -->
     <string name="w23_channel">Timer del digiuno</string>
     <string name="w23_notif_until">Durata scelta fino alle %1$s</string>
+    <string name="fast_notification_ends_at">Termina alle %1$s</string>
     <!-- Quick Settings tiles -->
     <string name="w23_tile_sync">Sincronizza fascia</string>
     <string name="w23_tile_live_hr">Frequenza cardiaca in tempo reale</string>

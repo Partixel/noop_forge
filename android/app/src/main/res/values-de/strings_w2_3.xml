@@ -21,6 +21,7 @@
     <string name="w23_meal_question_body">Während dein Fasten läuft, wurde eine Mahlzeit eingetragen. Wenn du es beendest, zählt das Fasten bis zur Mahlzeit.</string>
     <string name="w23_channel">Fasten-Timer</string>
     <string name="w23_notif_until">Gewählte Dauer bis %1$s</string>
+    <string name="fast_notification_ends_at">Endet um %1$s</string>
     <string name="w23_tile_sync">Strap synchronisieren</string>
     <string name="w23_tile_live_hr">Live-Herzfrequenz</string>
     <string name="w23_tile_syncing">Synchronisiert</string>
