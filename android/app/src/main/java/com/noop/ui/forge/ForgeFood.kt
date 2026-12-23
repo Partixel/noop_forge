@@ -641,8 +641,8 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
         LaunchedEffect(fastScroll, runningToday) {
             val (requested, offset) = fastScroll ?: return@LaunchedEffect
             if (requested != runningToday) return@LaunchedEffect
-            // The idle card follows the header, hero, details, optional favourites and fasting heading.
-            val index = if (runningToday) 1 else if (hasFavourites) 5 else 4
+            // The idle card follows the header, hero, details, optional food sections and fasting heading.
+            val index = if (runningToday) 1 else 4 + (if (hasFavourites) 1 else 0) + (if (ideas.isNotEmpty()) 1 else 0)
             dayScroll.scrollToItem(index, scrollOffset = -offset)
             fastScroll = null
         }
