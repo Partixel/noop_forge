@@ -210,7 +210,7 @@ private fun FastingRunning(running: CoreFasting.Running, choicesHours: List<Int>
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             FastingIcon()
-            Spacer(Modifier.width(ForgeMetrics.space3))
+            Spacer(Modifier.width(ForgeMetrics.space2))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.w23_fasting_since, startText),

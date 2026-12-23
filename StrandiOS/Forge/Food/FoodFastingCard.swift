@@ -118,7 +118,7 @@ struct FoodFastingCard: View {
             }
         }
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 icon
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 12) {
