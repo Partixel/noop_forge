@@ -184,11 +184,11 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertTrue(defaults.autoEnd)
         let fast = try await FastingTimer.start(store: store, now: now, targetMinutes: 60)
         let early = try await FastingTimer.state(store: store, now: now + 1800, endLead: 0)
-        XCTAssertEqual(early.autoEndAt, now + 3600)
+        XCTAssertEqual(early.transitionAt, now + 3600)
 
         let finished = try await FastingTimer.state(store: store, now: now + 3610, endLead: 0)
         XCTAssertNil(finished.running)
-        XCTAssertNil(finished.autoEndAt)
+        XCTAssertNil(finished.transitionAt)
         XCTAssertEqual(finished.lastTargetEnd, now + 3600)
         XCTAssertEqual(finished.alerts.map(\.fire), [now + 3600])
         let saved = try await store.latestFast()
@@ -219,11 +219,13 @@ final class FastingTimerTests: XCTestCase {
         settings.autoEnd = false
         try await FastingTimer.configure(settings, store: store)
         let fast = try await FastingTimer.start(store: store, now: now - 900, targetMinutes: 60)
+        let beforeTarget = try await FastingTimer.state(store: store, now: now)
+        XCTAssertEqual(beforeTarget.transitionAt, now + 2700)
         let edited = try await FastingTimer.edit(store: store, id: fast.id, start: now - 7200, end: nil, now: now)
         XCTAssertTrue(edited)
         let open = try await FastingTimer.state(store: store, now: now)
         XCTAssertEqual(open.running?.id, fast.id)
-        XCTAssertNil(open.autoEndAt)
+        XCTAssertNil(open.transitionAt)
 
         settings.autoEnd = true
         try await FastingTimer.configure(settings, store: store)
@@ -232,7 +234,7 @@ final class FastingTimerTests: XCTestCase {
         let untimed = try await FastingTimer.start(store: store, now: now, targetMinutes: nil)
         let later = try await FastingTimer.state(store: store, now: now + 48 * 3600)
         XCTAssertEqual(later.running?.id, untimed.id)
-        XCTAssertNil(later.autoEndAt)
+        XCTAssertNil(later.transitionAt)
     }
 
     func testEditingStartFinishesAtTheRevisedTarget() async throws {

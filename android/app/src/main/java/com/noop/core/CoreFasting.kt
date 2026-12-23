@@ -28,7 +28,7 @@ object CoreFasting {
     data class State(
         val reminders: List<Reminder>,
         val running: Running?, val asksToEnd: Boolean, val defaultTargetMinutes: Int, val reminder: Long?, val choicesHours: List<Int>,
-        val ended: List<Line>, val due: Long?, val autoEndAt: Long?, val lastTargetEnd: Long?,
+        val ended: List<Line>, val due: Long?, val transitionAt: Long?, val lastTargetEnd: Long?,
     )
 
     data class Automation(val afterDinner: Boolean, val delayMinutes: Int, val endWithFood: Boolean,
@@ -62,7 +62,7 @@ object CoreFasting {
                 val alert = alerts.getJSONObject(index)
                 Reminder(alert.getBoolean("start"), alert.getLong("event"), alert.getLong("fire"))
             },
-            due = o.long("due"), autoEndAt = o.long("autoEndAt"), lastTargetEnd = o.long("lastTargetEnd"),
+            due = o.long("due"), transitionAt = o.long("transitionAt"), lastTargetEnd = o.long("lastTargetEnd"),
             running = o.optJSONObject("running")?.let(::running),
             asksToEnd = o.optBoolean("asksToEnd"),
             defaultTargetMinutes = o.getInt("defaultTargetMinutes"), reminder = o.long("reminder"),

@@ -58,7 +58,7 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
             return Result.success()
         }
         // An early wake must leave a worker for the pending start.
-        val due = state.autoEndAt ?: state.due
+        val due = state.transitionAt
         if (due != null && "$WORK:$due:0" in tags) return Result.retry()
         reconcile(applicationContext, state, fromWorker = true)
         FastingNotification.follow(applicationContext, state.running)
@@ -94,7 +94,7 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
             } catch (_: java.util.concurrent.ExecutionException) {
                 null
             }
-            val due = state.autoEndAt ?: state.due
+            val due = state.transitionAt
             if (!fromWorker || due != null) schedule(manager, tags, WORK, due)
             for (start in listOf(true, false)) {
                 val key = if (start) CoreFasting.START else CoreFasting.END

@@ -26,6 +26,8 @@
     <string name="w23_channel">Таймер поста</string>
     <string name="w23_notif_until">Выбранная длительность до %1$s</string>
     <string name="fast_notification_ends_at">Заканчивается в %1$s</string>
+    <string name="fast_target_time_reached">Цель голодания достигнута</string>
+    <string name="fast_notification_reached_at">Достигнута в %1$s</string>
     <!-- Quick Settings tiles -->
     <string name="w23_tile_sync">Синхронизировать браслет</string>
     <string name="w23_tile_live_hr">Пульс в реальном времени</string>

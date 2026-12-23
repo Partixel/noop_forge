@@ -26,6 +26,8 @@
     <string name="w23_channel">Minuteur de jeûne</string>
     <string name="w23_notif_until">Durée choisie jusqu\'à %1$s</string>
     <string name="fast_notification_ends_at">Se termine à %1$s</string>
+    <string name="fast_target_time_reached">Durée de jeûne cible atteinte</string>
+    <string name="fast_notification_reached_at">Atteinte à %1$s</string>
     <!-- Quick Settings tiles -->
     <string name="w23_tile_sync">Synchroniser le bracelet</string>
     <string name="w23_tile_live_hr">Fréquence cardiaque en direct</string>

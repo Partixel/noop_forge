@@ -50,7 +50,7 @@ final class ForgeFastingModel: ObservableObject {
         FoodReminders.scheduleFasts(state.alerts, clearStart: showingTimer)
         if !loaded { loaded = true }
         autoStart = state.due
-        let next = state.autoEndAt ?? state.due
+        let next = state.transitionAt
         guard next != transitionAt || scheduledTransition == nil else { return }
         scheduledTransition?.cancel()
         scheduledTransition = nil

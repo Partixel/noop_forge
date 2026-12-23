@@ -53,11 +53,15 @@ final class FastingLiveActivityController {
 
     static func state(_ fast: FastingWindow, now: Date) -> FastingActivityAttributes.ContentState {
         let status = FastingTimer.status(fast, now: Int(now.timeIntervalSince1970))
+        let end = status.targetEndTs.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+        let reachedAt = status.targetReached ? end.map {
+            $0.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale))
+        } : nil
         return .init(startedAt: Date(timeIntervalSince1970: TimeInterval(fast.startTs)),
-                     targetEnd: status.targetEndTs.map { Date(timeIntervalSince1970: TimeInterval($0)) },
-                     leftLabel: String(localized: "Left"),
-                     reachedLabel: status.targetReached ? String(localized: "Length reached") : nil,
-                     fastID: fast.id)
+                     targetEnd: end, leftLabel: String(localized: "Left"),
+                     reachedLabel: status.targetReached ? String(localized: "Target fast time reached") : nil,
+                     fastID: fast.id,
+                     reachedAtLabel: reachedAt.map { String(localized: "Reached at \($0)") })
     }
 
     /// Whether the activity still takes updates: running, or past its stale date but not ended.

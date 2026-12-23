@@ -87,7 +87,7 @@ internal fun rememberFastingDay(day: String, pageRevision: Int): CoreFasting.Sta
         FastingNotification.follow(context, read?.running)
     }
     val s = state ?: return null
-    val transitionAt = s.autoEndAt ?: s.due
+    val transitionAt = s.transitionAt
     LaunchedEffect(transitionAt) {
         val due = transitionAt ?: return@LaunchedEffect
         kotlinx.coroutines.delay((due * 1000 - System.currentTimeMillis()).coerceAtLeast(0))
@@ -411,11 +411,10 @@ internal object FastingNotification {
     }
 
     fun alertTimerEnding(context: Context, running: CoreFasting.Running?, event: Long): Boolean {
-        if (running == null || running.targetEndTs != event || event <= System.currentTimeMillis() / 1000 ||
-            !enabled(context)) return false
+        if (running == null || running.targetEndTs != event || !enabled(context)) return false
         val manager = context.getSystemService(NotificationManager::class.java)
         if (activeReminder(manager, ID, running.startTs)?.isOngoing() != true) return false
-        return postTimer(context, running, endingSoon = true, alert = true)
+        return postTimer(context, running, endingSoon = !running.targetReached, alert = true)
     }
 
     fun restoreTimerTitle(context: Context, running: CoreFasting.Running) {
@@ -426,13 +425,21 @@ internal object FastingNotification {
     private fun postTimer(context: Context, running: CoreFasting.Running, endingSoon: Boolean, alert: Boolean): Boolean {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         ensureChannel(context)
-        val text = running.targetEndTs?.let { context.getString(R.string.fast_notification_ends_at, clockText(it)) }
+        val reached = running.targetReached
+        val title = when {
+            reached -> R.string.fast_target_time_reached
+            endingSoon -> R.string.fast_end_alert_title
+            else -> R.string.w23_fasting
+        }
+        val text = running.targetEndTs?.let {
+            context.getString(if (reached) R.string.fast_notification_reached_at else R.string.fast_notification_ends_at, clockText(it))
+        }
         val endIntent = Intent(context, EndFastReceiver::class.java)
             .setData(Uri.Builder().scheme("noop").authority("end-fast").appendPath(running.id).build())
         val endAction = PendingIntent.getBroadcast(context, ID, endIntent, PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_heart)
-            .setContentTitle(context.getString(if (endingSoon) R.string.fast_end_alert_title else R.string.w23_fasting))
+            .setContentTitle(context.getString(title))
             .apply { if (text != null) setContentText(text) }
             .setUsesChronometer(true)
             .setWhen(running.startTs * 1000)

@@ -23,6 +23,8 @@
     <string name="w23_channel">断食计时器</string>
     <string name="w23_notif_until">所选时长截止到 %1$s</string>
     <string name="fast_notification_ends_at">于 %1$s 结束</string>
+    <string name="fast_target_time_reached">已达到目标禁食时长</string>
+    <string name="fast_notification_reached_at">达到时间：%1$s</string>
     <string name="w23_tile_sync">同步手环</string>
     <string name="w23_tile_live_hr">实时心率</string>
     <string name="w23_tile_syncing">同步中</string>

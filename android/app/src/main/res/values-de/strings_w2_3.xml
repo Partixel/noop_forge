@@ -23,6 +23,8 @@
     <string name="w23_channel">Fasten-Timer</string>
     <string name="w23_notif_until">Gewählte Dauer bis %1$s</string>
     <string name="fast_notification_ends_at">Endet um %1$s</string>
+    <string name="fast_target_time_reached">Fastenziel erreicht</string>
+    <string name="fast_notification_reached_at">Erreicht um %1$s</string>
     <string name="w23_tile_sync">Strap synchronisieren</string>
     <string name="w23_tile_live_hr">Live-Herzfrequenz</string>
     <string name="w23_tile_syncing">Synchronisiert</string>

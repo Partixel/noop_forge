@@ -8,7 +8,7 @@ enum CoreFasting {
     struct StateWire: Encodable {
         var due: Int?
         var reminders: [FastingTimer.Reminder]
-        var autoEndAt: Int?
+        var transitionAt: Int?
         var lastTargetEnd: Int?
         var running: FastingTimer.Status?
         /// A meal was logged during the running fast and its question waits.
@@ -61,7 +61,7 @@ enum CoreFasting {
                 } else {
                     ended = []
                 }
-                return CoreRead.json(StateWire(due: state.due, reminders: state.alerts, autoEndAt: state.autoEndAt,
+                return CoreRead.json(StateWire(due: state.due, reminders: state.alerts, transitionAt: state.transitionAt,
                                                lastTargetEnd: state.lastTargetEnd, running: state.running.map { FastingTimer.status($0, now: now) },
                                                asksToEnd: state.asksToEnd,
                                                defaultTargetMinutes: state.targetMinutes, reminder: state.reminder,

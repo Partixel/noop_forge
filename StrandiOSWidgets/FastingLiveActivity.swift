@@ -15,7 +15,7 @@ struct FastingLiveActivity: Widget {
                     .font(.title2)
                     .foregroundStyle(StrandPalette.metricAmber)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(context.attributes.title)
+                    Text(context.state.reachedLabel ?? context.attributes.title)
                         .font(.caption).foregroundStyle(StrandPalette.textSecondary)
                     fastingElapsed(context.state.startedAt)
                         .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
@@ -42,7 +42,7 @@ struct FastingLiveActivity: Widget {
             // One line, as the sync activity's: no bottom region, so the expanded flash at the start stays short.
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label { Text(context.attributes.title) } icon: {
+                    Label { Text(context.state.reachedLabel ?? context.attributes.title) } icon: {
                         Image(systemName: "timer").foregroundStyle(StrandPalette.metricAmber)
                     }
                     .font(.subheadline)
@@ -71,12 +71,11 @@ private func fastingElapsed(_ start: Date) -> some View {
         .multilineTextAlignment(.leading)
 }
 
-/// "Left 3:55" while the chosen length is ahead, the app's "Length reached" once it pushed that, nothing without a
-/// length.
+/// The countdown before the target and the time reached after the app updates the activity.
 @ViewBuilder
 private func fastingLeft(_ state: FastingActivityAttributes.ContentState) -> some View {
     if let end = state.targetEnd {
-        if let reached = state.reachedLabel {
+        if let reached = state.reachedAtLabel {
             Text(reached)
         } else if end > Date() {
             VStack(alignment: .trailing, spacing: 2) {

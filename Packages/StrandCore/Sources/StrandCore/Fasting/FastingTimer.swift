@@ -104,7 +104,7 @@ public enum FastingTimer {
     /// Both phones resolve scheduled starts before reading the timer and its meal prompt.
     public static func state(store: WhoopStore, now: Int, startLead: Int? = nil, endLead: Int? = nil,
                              bedtime: () async -> Int? = { nil }) async throws
-        -> (running: FastingWindow?, due: Int?, autoEndAt: Int?, lastTargetEnd: Int?, targetMinutes: Int,
+        -> (running: FastingWindow?, due: Int?, transitionAt: Int?, lastTargetEnd: Int?, targetMinutes: Int,
             reminder: Int?, asksToEnd: Bool, alerts: [Reminder]) {
         let (running, settings, due) = try await resolve(store: store, now: now, bedtime: bedtime)
         let latest = running == nil ? try await store.latestFast() : nil
@@ -112,9 +112,9 @@ public enum FastingTimer {
             fast.targetMinutes.flatMap { fast.endTs == fast.startTs + $0 * 60 ? fast.endTs : nil }
         }
         let reminder = latest?.endTs.map { $0 + (24 - settings.targetHours) * 3600 }
-        let autoEndAt = settings.autoEnd ? running.flatMap { fast in
-            fast.targetMinutes.map { fast.startTs + $0 * 60 }
-        } : nil
+        let transitionAt = running.flatMap { fast in
+            fast.targetMinutes.map { fast.startTs + $0 * 60 }.flatMap { $0 > now ? $0 : nil }
+        } ?? due
         var alerts = reminders(running: running, due: due, next: reminder, targetMinutes: settings.targetMinutes,
                                startLead: startLead, endLead: endLead, now: now)
         // A zero-minute reminder worker can arrive just after the timer closes the fast.
@@ -122,7 +122,7 @@ public enum FastingTimer {
             alerts.removeAll { !$0.start }
             alerts.append(Reminder(start: false, event: end, fire: end))
         }
-        return (running, due, autoEndAt, lastTargetEnd, settings.targetMinutes, reminder,
+        return (running, due, transitionAt, lastTargetEnd, settings.targetMinutes, reminder,
                 running?.mealAt != nil && running?.endAsked == false, alerts)
     }
 

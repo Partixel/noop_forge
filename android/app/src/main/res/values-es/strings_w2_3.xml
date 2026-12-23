@@ -26,6 +26,8 @@
     <string name="w23_channel">Temporizador de ayuno</string>
     <string name="w23_notif_until">Duración elegida hasta las %1$s</string>
     <string name="fast_notification_ends_at">Termina a las %1$s</string>
+    <string name="fast_target_time_reached">Objetivo de ayuno alcanzado</string>
+    <string name="fast_notification_reached_at">Alcanzado a las %1$s</string>
     <!-- Quick Settings tiles -->
     <string name="w23_tile_sync">Sincronizar strap</string>
     <string name="w23_tile_live_hr">Frecuencia cardíaca en vivo</string>
