@@ -24,10 +24,15 @@ enum FoodReminders {
 
     private static var scheduled: [FastingTimer.Reminder]?
 
-    static func scheduleFasts(_ alerts: [FastingTimer.Reminder]) {
-        guard alerts != scheduled else { return }
+    static func scheduleFasts(_ alerts: [FastingTimer.Reminder], clearStart: Bool) {
         let center = UNUserNotificationCenter.current()
+        if clearStart {
+            center.removePendingNotificationRequests(withIdentifiers: [fastStart])
+            center.removeDeliveredNotifications(withIdentifiers: [fastStart])
+        }
+        guard alerts != scheduled else { return }
         for key in [fastStart, fastEnd] {
+            if clearStart && key == fastStart { continue }
             let alert = alerts.first { $0.start == (key == fastStart) }
             let previous = scheduled?.first { $0.start == (key == fastStart) }
             if scheduled != nil && previous == alert { continue }

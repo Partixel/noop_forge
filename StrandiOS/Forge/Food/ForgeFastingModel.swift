@@ -41,12 +41,12 @@ final class ForgeFastingModel: ObservableObject {
             startLead: FoodReminders.fastLead(FoodReminders.fastStart),
             endLead: FoodReminders.fastLead(FoodReminders.fastEnd),
             bedtime: { SleepWindowProvider.current.bedtimeMinute }) else { return }
-        FoodReminders.scheduleFasts(state.alerts)
         running = state.running
         defaultTargetMinutes = state.targetMinutes
         reminder = state.reminder
         asksToEnd = state.asksToEnd
-        FastingLiveActivityController.shared.follow(running, now: now)
+        let showingTimer = FastingLiveActivityController.shared.follow(running, now: now)
+        FoodReminders.scheduleFasts(state.alerts, clearStart: showingTimer)
         if !loaded { loaded = true }
         guard autoStart != state.due || scheduledStart == nil else { return }
         scheduledStart?.cancel()

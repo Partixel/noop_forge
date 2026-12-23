@@ -21,7 +21,7 @@ final class FastingLiveActivityController {
 
     /// Brings the activity in line with `running`: started for a fast, updated when its length moved or was
     /// reached, ended when no fast runs.
-    func follow(_ running: FastingWindow?, now: Date = Date()) {
+    func follow(_ running: FastingWindow?, now: Date = Date()) -> Bool {
         // iOS ends an activity on its own after about eight hours; an ended one takes no update, so a long fast
         // follows it with a fresh one instead of holding on to it.
         if let held = activity, !Self.isLive(held) { activity = nil }
@@ -29,7 +29,7 @@ final class FastingLiveActivityController {
         guard let running else {
             if let activity { end(activity) }
             dismissEnded()
-            return
+            return false
         }
         let state = Self.state(running, now: now)
         if let activity {
@@ -40,13 +40,14 @@ final class FastingLiveActivityController {
                 if activity.content.state != state {
                     Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
                 }
-                return
+                return true
             }
         }
-        guard authInfo.areActivitiesEnabled else { return }
+        guard authInfo.areActivitiesEnabled else { return false }
         dismissEnded()
         activity = try? Activity.request(attributes: FastingActivityAttributes(title: String(localized: "Fasting")),
                                          content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+        return activity != nil
     }
 
     static func state(_ fast: FastingWindow, now: Date) -> FastingActivityAttributes.ContentState {
