@@ -301,10 +301,11 @@ public enum FastingTimer {
         }
         guard settings.afterDinner else { return }
         let day = FoodLog.day(of: Date(timeIntervalSince1970: TimeInterval(now)))
-        let ids = Set(entries.filter { $0.day == day && $0.loggedAt <= now + mealSlackSeconds }.map(\.id))
-        guard !ids.isEmpty else { return }
+        guard let latestFood = entries.lazy.filter({ $0.day == day && $0.loggedAt <= now + mealSlackSeconds })
+            .map(\.loggedAt).max() else { return }
         let meals = FoodLog.meals(try await store.foodLogEntries(from: day, to: day))
-        guard meals.contains(where: { $0.kind == .dinner && $0.entries.contains { ids.contains($0.id) } }) else { return }
+        guard meals.contains(where: { $0.kind == .dinner && $0.start.timeIntervalSince1970 <= Double(latestFood) })
+        else { return }
         let delay = settings.delayMinutes
         try await store.setCoreSetting("fasting.due", Double(now + delay * 60))
         if delay == 0 { try await refresh(store: store, now: now) }
