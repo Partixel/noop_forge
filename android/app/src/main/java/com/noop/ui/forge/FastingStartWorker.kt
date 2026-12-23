@@ -20,6 +20,10 @@ class FastingStartWorker(context: Context, params: WorkerParameters) : Worker(co
         if (event != 0L) {
             val fire = inputData.getLong("fire", 0)
             val start = inputData.getBoolean("start", false)
+            if (start && state.running?.startTs == event &&
+                FastingNotification.clearStartReminderForOngoingTimer(applicationContext, event)) {
+                return Result.success()
+            }
             if (inputData.getBoolean("updateTitle", false)) {
                 if (System.currentTimeMillis() / 1000 < event) return Result.retry()
                 val matches = if (start) state.running?.startTs == event || state.reminder == event

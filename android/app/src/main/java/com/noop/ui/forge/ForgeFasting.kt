@@ -439,9 +439,7 @@ internal object FastingNotification {
     fun updateReminderTitle(context: Context, start: Boolean, event: Long) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val id = reminderId(start)
-        val notification = manager.activeNotifications.firstOrNull {
-            it.tag == null && it.id == id && it.notification.`when` == event * 1000
-        }?.notification ?: return
+        val notification = activeReminder(manager, id, event) ?: return
         val title = context.getString(reminderTitle(start, reached = true))
         if (notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE) == title) return
         val updated = android.app.Notification.Builder.recoverBuilder(context, notification)
@@ -454,6 +452,20 @@ internal object FastingNotification {
             // Notification permission may have changed since the reminder was posted.
         }
     }
+
+    fun clearStartReminderForOngoingTimer(context: Context, event: Long): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled() ||
+            manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        val id = reminderId(start = true)
+        if (activeReminder(manager, id, event) != null) manager.cancel(id)
+        return true
+    }
+
+    private fun activeReminder(manager: NotificationManager, id: Int, event: Long) =
+        manager.activeNotifications.firstOrNull {
+            it.tag == null && it.id == id && it.notification.`when` == event * 1000
+        }?.notification
 
     private fun reminderId(start: Boolean) = if (start) ID + 1 else ID + 2
 
