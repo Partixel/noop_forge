@@ -4,6 +4,7 @@
     <string name="w23_fasting_timer">断食计时器</string>
     <string name="w23_start">开始</string>
     <string name="w23_end_fast">结束断食</string>
+    <string name="fast_end_now">立即结束</string>
     <string name="w23_start_fast">开始断食</string>
     <string name="w23_keep_fasting">继续断食</string>
     <string name="w23_fasting_since">自 %1$s 起断食</string>

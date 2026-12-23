@@ -4,7 +4,10 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -398,6 +401,9 @@ internal object FastingNotification {
         if (!manager.areNotificationsEnabled()) return
         ensureChannel(context)
         val text = running.targetEndTs?.let { context.getString(R.string.fast_notification_ends_at, clockText(it)) }
+        val endIntent = Intent(context, EndFastReceiver::class.java)
+            .setData(Uri.Builder().scheme("noop").authority("end-fast").appendPath(running.id).build())
+        val endAction = PendingIntent.getBroadcast(context, ID, endIntent, PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_heart)
             .setContentTitle(context.getString(R.string.w23_fasting))
@@ -408,6 +414,7 @@ internal object FastingNotification {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            .addAction(0, context.getString(R.string.fast_end_now), endAction)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(PendingIntent.getActivity(context, ID, com.noop.ui.appLaunchIntent(context),
@@ -484,6 +491,24 @@ internal object FastingNotification {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.w23_channel), NotificationManager.IMPORTANCE_LOW)
                 .apply { setSound(null, null); enableVibration(false); setShowBadge(false) })
+    }
+}
+
+class EndFastReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.data?.lastPathSegment ?: return
+        val app = context.applicationContext
+        val pending = goAsync()
+        Thread {
+            try {
+                CoreFasting.stop(app, expectedId = id)
+                FastingStartWorker.refresh(app, notify = false)
+            } catch (e: RuntimeException) {
+                android.util.Log.w("Fasting", "Could not end the fast", e)
+            } finally {
+                pending.finish()
+            }
+        }.start()
     }
 }
 

@@ -143,8 +143,8 @@ public enum FastingTimer {
 
     /// Ends the running fast at `at` (never before its start).
     @discardableResult
-    public static func stop(store: WhoopStore, at: Int) async throws -> StopOutcome {
-        guard let running = try await store.runningFast() else { return .none }
+    public static func stop(store: WhoopStore, at: Int, expectedID: String? = nil) async throws -> StopOutcome {
+        guard let running = try await store.runningFast(), expectedID == nil || running.id == expectedID else { return .none }
         return try await finish(running, store: store, at: at)
     }
 

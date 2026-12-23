@@ -4,6 +4,7 @@
     <string name="w23_fasting_timer">Fasten-Timer</string>
     <string name="w23_start">Starten</string>
     <string name="w23_end_fast">Fasten beenden</string>
+    <string name="fast_end_now">Jetzt beenden</string>
     <string name="w23_start_fast">Fasten starten</string>
     <string name="w23_keep_fasting">Weiter fasten</string>
     <string name="w23_fasting_since">Fasten seit %1$s</string>

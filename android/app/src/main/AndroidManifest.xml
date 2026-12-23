@@ -399,6 +399,10 @@
             android:name="com.noop.ui.forge.RestEndReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name="com.noop.ui.forge.EndFastReceiver"
+            android:exported="false" />
+
         <!-- The activity-detection notification buttons: save, not training (fork, ActivitySuggestionNotifier.kt). -->
         <receiver
             android:name="com.noop.notif.ActivitySuggestionActionReceiver"

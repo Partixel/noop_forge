@@ -142,6 +142,19 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertTrue(FastingTimer.targetHours(defaultMinutes: revised.targetMinutes).contains(17))
     }
 
+    func testNotificationStopOnlyEndsTheFastItNames() async throws {
+        let store = try await WhoopStore.inMemory()
+        let now = 1_766_000_000
+        let fast = try await FastingTimer.start(store: store, now: now - 600, targetMinutes: 960)
+        let stale = try await FastingTimer.stop(store: store, at: now, expectedID: "different-fast")
+        XCTAssertEqual(stale, .none)
+        let running = try await store.runningFast()
+        XCTAssertEqual(running?.id, fast.id)
+        _ = try await FastingTimer.stop(store: store, at: now, expectedID: fast.id)
+        let saved = try await store.latestFast()
+        XCTAssertEqual(saved?.endTs, now)
+    }
+
     func testEditingRunningStartPreservesTargetAndRejectsInvalidTimes() async throws {
         let now = 1_766_000_000
         let store = try await WhoopStore.inMemory()

@@ -70,7 +70,8 @@ enum CoreFasting {
                 guard let fast = try await FastingTimer.setTarget(store: store, minutes: int("minutes")) else { return "null" }
                 return CoreRead.json(FastingTimer.status(fast, now: now))
             case "fasting.stop":
-                return outcome(try await FastingTimer.stop(store: store, at: int("at") ?? now))
+                return outcome(try await FastingTimer.stop(store: store, at: int("at") ?? now,
+                                                         expectedID: args["id"] as? String))
             case "fasting.answer":
                 return outcome(try await FastingTimer.answer(store: store, endFast: (args["end"] as? NSNumber)?.boolValue ?? false, now: now))
             case "fasting.edit":

@@ -6,6 +6,7 @@
     <string name="w23_fasting_timer">Timer del digiuno</string>
     <string name="w23_start">Avvia</string>
     <string name="w23_end_fast">Termina digiuno</string>
+    <string name="fast_end_now">Termina ora</string>
     <string name="w23_start_fast">Inizia digiuno</string>
     <string name="w23_keep_fasting">Continua il digiuno</string>
     <string name="w23_fasting_since">A digiuno dalle %1$s</string>

@@ -143,6 +143,10 @@ struct StrandiOSApp: App {
         ActivitySuggestionCenter.shared.attach(model.repo)
         // Lock Screen pause/resume (`ToggleWorkoutPauseIntent`) runs in this process; install its handler
         // before launch finishes, since iOS may launch NOOP in the background just to run that intent.
+        FastingActivityActions.end = { [weak model] id in
+            guard let model else { return }
+            await ForgeFastingModel.shared.stop(repo: model.repo, expectedID: id)
+        }
         WorkoutActivityActions.togglePause = { [weak model] in model?.toggleWorkoutPause() }
         WorkoutActivityActions.completeStrengthSet = { [weak model] sessionId, setId in
             guard let model else { return }

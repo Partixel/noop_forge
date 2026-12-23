@@ -6,6 +6,7 @@
     <string name="w23_fasting_timer">Timer postu</string>
     <string name="w23_start">Rozpocznij</string>
     <string name="w23_end_fast">Zakończ post</string>
+    <string name="fast_end_now">Zakończ teraz</string>
     <string name="w23_start_fast">Rozpocznij post</string>
     <string name="w23_keep_fasting">Kontynuuj post</string>
     <string name="w23_fasting_since">Post trwa od %1$s</string>

@@ -6,6 +6,7 @@
     <string name="w23_fasting_timer">Таймер поста</string>
     <string name="w23_start">Начать</string>
     <string name="w23_end_fast">Завершить пост</string>
+    <string name="fast_end_now">Завершить сейчас</string>
     <string name="w23_start_fast">Начать пост</string>
     <string name="w23_keep_fasting">Продолжить пост</string>
     <string name="w23_fasting_since">Пост с %1$s</string>

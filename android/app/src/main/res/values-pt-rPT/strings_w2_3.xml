@@ -4,6 +4,7 @@
     <string name="w23_fasting_timer">Temporizador de jejum</string>
     <string name="w23_start">Iniciar</string>
     <string name="w23_end_fast">Terminar jejum</string>
+    <string name="fast_end_now">Terminar agora</string>
     <string name="w23_start_fast">Iniciar jejum</string>
     <string name="w23_keep_fasting">Continuar em jejum</string>
     <string name="w23_fasting_since">Em jejum desde %1$s</string>

@@ -6,6 +6,7 @@
     <string name="w23_fasting_timer">Temporizador de ayuno</string>
     <string name="w23_start">Empezar</string>
     <string name="w23_end_fast">Terminar ayuno</string>
+    <string name="fast_end_now">Terminar ahora</string>
     <string name="w23_start_fast">Empezar ayuno</string>
     <string name="w23_keep_fasting">Seguir en ayunas</string>
     <string name="w23_fasting_since">En ayunas desde %1$s</string>

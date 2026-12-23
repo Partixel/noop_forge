@@ -87,9 +87,9 @@ object CoreFasting {
     }
 
     /** Ends the running fast now. "kept", "dropped" (stopped within a minute, not kept) or "none". */
-    fun stop(context: Context): String {
+    fun stop(context: Context, expectedId: String? = null): String {
         CoreRead.open(context)
-        return (obj("fasting.stop", JSONObject())?.optString("outcome") ?: "none").also { CoreShadow.noteDataChanged() }
+        return (obj("fasting.stop", JSONObject().put("id", expectedId))?.optString("outcome") ?: "none").also { CoreShadow.noteDataChanged() }
     }
 
     /** The answer to "Did this meal end your fast?"; asked once per fast either way. */

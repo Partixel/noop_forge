@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import ActivityKit
+import AppIntents
 import StrandDesign
 
 /// Live Activity for a running fast: the Lock Screen banner and the Dynamic Island. The time fasted counts up from
@@ -21,9 +22,18 @@ struct FastingLiveActivity: Widget {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
                 Spacer()
-                fastingLeft(context.state)
-                    .font(.system(.subheadline, design: .rounded).monospacedDigit())
-                    .foregroundStyle(StrandPalette.textSecondary)
+                VStack(alignment: .trailing) {
+                    fastingLeft(context.state)
+                        .font(.system(.subheadline, design: .rounded).monospacedDigit())
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    if let fastID = context.state.fastID {
+                        Button(intent: EndFastIntent(fastID: fastID)) {
+                            Text(String(localized: "End now"))
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(StrandPalette.metricAmber)
+                    }
+                }
             }
             .padding()
             .activityBackgroundTint(StrandPalette.surfaceBase)

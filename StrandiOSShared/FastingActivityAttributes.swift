@@ -1,6 +1,7 @@
 #if os(iOS)
 import Foundation
 import ActivityKit
+import AppIntents
 
 /// Live Activity attributes for a running fast (Forge wave 2): the Lock Screen banner and the Dynamic Island while
 /// the fasting timer the wearer started counts.
@@ -12,6 +13,7 @@ public struct FastingActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         /// When the fast started; the elapsed time counts up from here.
         public var startedAt: Date
+        public var fastID: String?
         /// When the chosen length is reached; nil for a fast without one.
         public var targetEnd: Date?
         /// "Left", localized app-side; shown before the countdown to `targetEnd`.
@@ -19,8 +21,9 @@ public struct FastingActivityAttributes: ActivityAttributes {
         /// "Length reached", localized app-side; shown once `targetEnd` has passed when the app pushed it.
         public var reachedLabel: String?
 
-        public init(startedAt: Date, targetEnd: Date?, leftLabel: String, reachedLabel: String?) {
+        public init(startedAt: Date, targetEnd: Date?, leftLabel: String, reachedLabel: String?, fastID: String? = nil) {
             self.startedAt = startedAt
+            self.fastID = fastID
             self.targetEnd = targetEnd
             self.leftLabel = leftLabel
             self.reachedLabel = reachedLabel
@@ -32,6 +35,26 @@ public struct FastingActivityAttributes: ActivityAttributes {
 
     public init(title: String) {
         self.title = title
+    }
+}
+@MainActor
+enum FastingActivityActions {
+    static var end: ((String) async -> Void)?
+}
+
+struct EndFastIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "End now"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Fasting") var fastID: String
+
+    init() {}
+    init(fastID: String) { self.fastID = fastID }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await FastingActivityActions.end?(fastID)
+        return .result()
     }
 }
 #endif

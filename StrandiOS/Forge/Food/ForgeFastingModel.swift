@@ -79,9 +79,9 @@ final class ForgeFastingModel: ObservableObject {
         if running == nil { await start(targetMinutes: defaultTargetMinutes, repo: repo) } else { await stop(repo: repo) }
     }
 
-    func stop(repo: Repository) async {
+    func stop(repo: Repository, expectedID: String? = nil) async {
         guard let store = await repo.storeHandle() else { return }
-        _ = try? await FastingTimer.stop(store: store, at: Int(Date().timeIntervalSince1970))
+        _ = try? await FastingTimer.stop(store: store, at: Int(Date().timeIntervalSince1970), expectedID: expectedID)
         await changed(store)
     }
 

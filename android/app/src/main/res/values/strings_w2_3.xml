@@ -6,6 +6,7 @@
     <string name="w23_fasting_timer">Fasting timer</string>
     <string name="w23_start">Start</string>
     <string name="w23_end_fast">End fast</string>
+    <string name="fast_end_now">End now</string>
     <string name="w23_start_fast">Start fast</string>
     <string name="w23_keep_fasting">Keep fasting</string>
     <string name="w23_fasting_since">Fasting since %1$s</string>

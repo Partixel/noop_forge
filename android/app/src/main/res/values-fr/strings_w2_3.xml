@@ -6,6 +6,7 @@
     <string name="w23_fasting_timer">Minuteur de jeûne</string>
     <string name="w23_start">Démarrer</string>
     <string name="w23_end_fast">Terminer le jeûne</string>
+    <string name="fast_end_now">Terminer maintenant</string>
     <string name="w23_start_fast">Commencer le jeûne</string>
     <string name="w23_keep_fasting">Continuer le jeûne</string>
     <string name="w23_fasting_since">À jeun depuis %1$s</string>
