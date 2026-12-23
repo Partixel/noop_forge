@@ -1776,46 +1776,62 @@ private fun FastingSettings() {
     LaunchedEffect(context) { settings = withContext(Dispatchers.IO) { CoreFasting.automation(context) } }
     val current = settings
     val ready = current != null
-    fun save(next: CoreFasting.Automation) {
-        if (current == null || saving || current == next) return
+    fun save(change: (CoreFasting.Automation) -> CoreFasting.Automation) {
+        val previous = settings ?: return
+        val next = change(previous)
+        if (next == previous) return
+        settings = next
+        if (saving) return
         saving = true
         scope.launch {
-            settings = withContext(Dispatchers.IO) {
-                CoreFasting.automation(context, next)?.also { FastingStartWorker.refresh(context) }
-            } ?: current
-            saving = false
+            try {
+                var stored = previous
+                while (true) {
+                    val desired = settings ?: break
+                    if (desired == stored) break
+                    val saved = withContext(Dispatchers.IO) { CoreFasting.automation(context, desired) }
+                    if (saved == null) {
+                        settings = stored
+                        break
+                    }
+                    stored = saved
+                    if (settings == desired) settings = saved
+                }
+            } finally {
+                saving = false
+            }
+            withContext(Dispatchers.IO) { FastingStartWorker.refresh(context) }
         }
     }
     ForgeTitledCard(stringResource(R.string.w23_fasting_timer), null) {
         val hours = current?.targetHours
         GoalStepper(stringResource(R.string.fast_target_length), if (hours != null) stringResource(R.string.w23_hours, hours) else "—",
-            { if (current != null && hours != null) save(current.copy(targetHours = hours - 1)) },
-            { if (current != null && hours != null) save(current.copy(targetHours = hours + 1)) }, enabled = ready && !saving)
-        ForgeToggleRow(stringResource(R.string.fast_auto_end_at_target), null, current?.autoEnd == true, enabled = ready && !saving) { enabled ->
-            if (current != null) save(current.copy(autoEnd = enabled))
+            { save { it.copy(targetHours = (it.targetHours - 1).coerceAtLeast(1)) } }, { save { it.copy(targetHours = (it.targetHours + 1).coerceAtMost(24)) } }, enabled = ready)
+        ForgeToggleRow(stringResource(R.string.fast_auto_end_at_target), null, current?.autoEnd == true, enabled = ready) { enabled ->
+            save { it.copy(autoEnd = enabled) }
         }
         OngoingFastNotificationRow(controlsEnabled = ready)
         RowDivider()
-        ForgeToggleRow(stringResource(R.string.fast_after_dinner), null, current?.afterDinner == true, enabled = ready && !saving) {
-            if (current != null) save(current.copy(afterDinner = it))
+        ForgeToggleRow(stringResource(R.string.fast_after_dinner), null, current?.afterDinner == true, enabled = ready) { enabled ->
+            save { it.copy(afterDinner = enabled) }
         }
         if (current != null && current.afterDinner) {
             val delay = current.delayMinutes
             GoalStepper(stringResource(R.string.fast_start_delay), stringResource(R.string.forge_plan_minutes, delay),
-                { save(current.copy(delayMinutes = delay - 5)) }, { save(current.copy(delayMinutes = delay + 5)) })
+                { save { it.copy(delayMinutes = (it.delayMinutes - 5).coerceAtLeast(0)) } }, { save { it.copy(delayMinutes = (it.delayMinutes + 5).coerceAtMost(720)) } })
         }
-        ForgeToggleRow(stringResource(R.string.fast_before_bed), null, current?.beforeBed == true, enabled = ready && !saving) {
-            if (current != null) save(current.copy(beforeBed = it))
+        ForgeToggleRow(stringResource(R.string.fast_before_bed), null, current?.beforeBed == true, enabled = ready) { enabled ->
+            save { it.copy(beforeBed = enabled) }
         }
         if (current != null && current.beforeBed) {
             val lead = current.leadMinutes
             GoalStepper(stringResource(R.string.fast_bed_lead), stringResource(R.string.forge_plan_minutes, lead),
-                { save(current.copy(leadMinutes = lead - 15)) }, { save(current.copy(leadMinutes = lead + 15)) })
+                { save { it.copy(leadMinutes = (it.leadMinutes - 15).coerceAtLeast(15)) } }, { save { it.copy(leadMinutes = (it.leadMinutes + 15).coerceAtMost(720)) } })
         }
         FastReminderRows(start = true, controlsEnabled = ready)
         RowDivider()
-        ForgeToggleRow(stringResource(R.string.fast_end_food), null, current?.endWithFood == true, enabled = ready && !saving) {
-            if (current != null) save(current.copy(endWithFood = it))
+        ForgeToggleRow(stringResource(R.string.fast_end_food), null, current?.endWithFood == true, enabled = ready) { enabled ->
+            save { it.copy(endWithFood = enabled) }
         }
         FastReminderRows(start = false, controlsEnabled = ready)
     }

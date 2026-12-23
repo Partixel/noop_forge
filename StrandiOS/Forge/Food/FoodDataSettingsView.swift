@@ -230,7 +230,7 @@ private struct FastingSettingsSection: View {
             Toggle("End a fast when I log food", isOn: $settings.endWithFood)
             FastReminderRows(start: false, denied: $remindersDenied)
         }
-        .disabled(stored == nil || saving)
+        .disabled(stored == nil)
         .task {
             guard let store = await repo.storeHandle(),
                   let value = try? await FastingTimer.automation(store: store) else { return }
@@ -241,16 +241,23 @@ private struct FastingSettingsSection: View {
             guard let stored, stored != value, !saving else { return }
             saving = true
             Task {
-                defer { saving = false }
-                guard let store = await repo.storeHandle() else { return }
-                do {
-                    if value.beforeBed && !stored.beforeBed { await SleepWindowProvider.refresh(repo: repo) }
-                    try await FastingTimer.configure(value, store: store)
-                    self.stored = value
-                } catch {
+                guard let store = await repo.storeHandle() else {
+                    saving = false
                     settings = stored
                     return
                 }
+                while let previous = self.stored, settings != previous {
+                    let desired = settings
+                    do {
+                        if desired.beforeBed && !previous.beforeBed { await SleepWindowProvider.refresh(repo: repo) }
+                        try await FastingTimer.configure(desired, store: store)
+                        self.stored = desired
+                    } catch {
+                        settings = previous
+                        break
+                    }
+                }
+                saving = false
                 await ForgeFastingModel.shared.load(repo: repo)
             }
         }
