@@ -24,30 +24,22 @@ enum FoodReminders {
 
     private static var scheduled: [FastingTimer.Reminder]?
 
-<<<<<<< HEAD
+    private static var scheduledZone = TimeZone.current
+
     private static var startCleared = false
 
     static func scheduleFasts(_ reminders: [FastingTimer.Reminder], clearStart: Bool) {
-=======
-    private static var scheduledZone = TimeZone.current
-
-    static func scheduleFasts(_ alerts: [FastingTimer.Reminder], clearStart: Bool) {
         let zone = TimeZone.current
         let moved = scheduledZone != zone
         scheduledZone = zone
->>>>>>> b33497758 (Keep quiet hours and bedtime fasts on local clocks across travel)
         let center = UNUserNotificationCenter.current()
         if clearStart && !startCleared {
             center.removePendingNotificationRequests(withIdentifiers: [fastStart])
             center.removeDeliveredNotifications(withIdentifiers: [fastStart])
         }
-<<<<<<< HEAD
         startCleared = clearStart
         let alerts = clearStart ? reminders.filter { !$0.start } : reminders
-        guard alerts != scheduled else { return }
-=======
         guard moved || alerts != scheduled else { return }
->>>>>>> b33497758 (Keep quiet hours and bedtime fasts on local clocks across travel)
         for key in [fastStart, fastEnd] {
             if clearStart && key == fastStart { continue }
             let alert = alerts.first { $0.start == (key == fastStart) }
