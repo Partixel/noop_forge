@@ -1774,9 +1774,10 @@ private fun FastingSettings() {
     var settings by remember { mutableStateOf<CoreFasting.Automation?>(null) }
     var saving by remember { mutableStateOf(false) }
     LaunchedEffect(context) { settings = withContext(Dispatchers.IO) { CoreFasting.automation(context) } }
-    val current = settings ?: return
+    val current = settings
+    val ready = current != null
     fun save(next: CoreFasting.Automation) {
-        if (saving || current == next) return
+        if (current == null || saving || current == next) return
         saving = true
         scope.launch {
             settings = withContext(Dispatchers.IO) {
@@ -1786,36 +1787,37 @@ private fun FastingSettings() {
         }
     }
     ForgeTitledCard(stringResource(R.string.w23_fasting_timer), null) {
-        val hours = current.targetHours
-        GoalStepper(stringResource(R.string.fast_target_length), stringResource(R.string.w23_hours, hours),
-            { save(current.copy(targetHours = hours - 1)) }, { save(current.copy(targetHours = hours + 1)) })
-        ForgeToggleRow(stringResource(R.string.fast_auto_end_at_target), null, current.autoEnd) { enabled ->
-            save(current.copy(autoEnd = enabled))
+        val hours = current?.targetHours
+        GoalStepper(stringResource(R.string.fast_target_length), if (hours != null) stringResource(R.string.w23_hours, hours) else "—",
+            { if (current != null && hours != null) save(current.copy(targetHours = hours - 1)) },
+            { if (current != null && hours != null) save(current.copy(targetHours = hours + 1)) }, enabled = ready && !saving)
+        ForgeToggleRow(stringResource(R.string.fast_auto_end_at_target), null, current?.autoEnd == true, enabled = ready && !saving) { enabled ->
+            if (current != null) save(current.copy(autoEnd = enabled))
         }
-        OngoingFastNotificationRow()
+        OngoingFastNotificationRow(controlsEnabled = ready)
         RowDivider()
-        ForgeToggleRow(stringResource(R.string.fast_after_dinner), null, current.afterDinner, !saving) {
-            save(current.copy(afterDinner = it))
+        ForgeToggleRow(stringResource(R.string.fast_after_dinner), null, current?.afterDinner == true, enabled = ready && !saving) {
+            if (current != null) save(current.copy(afterDinner = it))
         }
-        if (current.afterDinner) {
+        if (current != null && current.afterDinner) {
             val delay = current.delayMinutes
             GoalStepper(stringResource(R.string.fast_start_delay), stringResource(R.string.forge_plan_minutes, delay),
                 { save(current.copy(delayMinutes = delay - 5)) }, { save(current.copy(delayMinutes = delay + 5)) })
         }
-        ForgeToggleRow(stringResource(R.string.fast_before_bed), null, current.beforeBed, !saving) {
-            save(current.copy(beforeBed = it))
+        ForgeToggleRow(stringResource(R.string.fast_before_bed), null, current?.beforeBed == true, enabled = ready && !saving) {
+            if (current != null) save(current.copy(beforeBed = it))
         }
-        if (current.beforeBed) {
+        if (current != null && current.beforeBed) {
             val lead = current.leadMinutes
             GoalStepper(stringResource(R.string.fast_bed_lead), stringResource(R.string.forge_plan_minutes, lead),
                 { save(current.copy(leadMinutes = lead - 15)) }, { save(current.copy(leadMinutes = lead + 15)) })
         }
-        FastReminderRows(start = true)
+        FastReminderRows(start = true, controlsEnabled = ready)
         RowDivider()
-        ForgeToggleRow(stringResource(R.string.fast_end_food), null, current.endWithFood, !saving) {
-            save(current.copy(endWithFood = it))
+        ForgeToggleRow(stringResource(R.string.fast_end_food), null, current?.endWithFood == true, enabled = ready && !saving) {
+            if (current != null) save(current.copy(endWithFood = it))
         }
-        FastReminderRows(start = false)
+        FastReminderRows(start = false, controlsEnabled = ready)
     }
 }
 
@@ -2054,12 +2056,12 @@ private fun FoodGoalsCard() {
 }
 
 @Composable
-internal fun GoalStepper(title: String, value: String, minus: () -> Unit, plus: () -> Unit) {
+internal fun GoalStepper(title: String, value: String, minus: () -> Unit, plus: () -> Unit, enabled: Boolean = true) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = Forge.type.body, color = Forge.colors.text, modifier = Modifier.weight(1f))
-        TextButton(onClick = minus) { Text("−", style = Forge.type.headline, color = Forge.colors.accent) }
+        TextButton(onClick = minus, enabled = enabled) { Text("−", style = Forge.type.headline, color = if (enabled) Forge.colors.accent else Forge.colors.textSecondary) }
         Text(value, style = Forge.type.bodyNumber, color = Forge.colors.text)
-        TextButton(onClick = plus) { Text("+", style = Forge.type.headline, color = Forge.colors.accent) }
+        TextButton(onClick = plus, enabled = enabled) { Text("+", style = Forge.type.headline, color = if (enabled) Forge.colors.accent else Forge.colors.textSecondary) }
     }
 }
 

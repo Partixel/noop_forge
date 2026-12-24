@@ -578,7 +578,7 @@ private fun CoachContactShortcut() {
 }
 
 @Composable
-internal fun OngoingFastNotificationRow() {
+internal fun OngoingFastNotificationRow(controlsEnabled: Boolean = true) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(FastingNotification.enabled(context)) }
@@ -587,12 +587,12 @@ internal fun OngoingFastNotificationRow() {
         com.noop.ui.NoopPrefs.of(context).edit().putBoolean(FastingNotification.ENABLED, value).apply()
         scope.launch(Dispatchers.IO) { FastingStartWorker.refresh(context, notify = false) }
     })
-    ToggleRow(stringResource(R.string.fast_ongoing_notification), null, enabled, onChange = toggle)
-    if (enabled) WristChannelShortcut(FastingNotification.CHANNEL)
+    ToggleRow(stringResource(R.string.fast_ongoing_notification), null, enabled, enabled = controlsEnabled, onChange = toggle)
+    if (enabled && controlsEnabled) WristChannelShortcut(FastingNotification.CHANNEL)
 }
 
 @Composable
-internal fun FastReminderRows(start: Boolean) {
+internal fun FastReminderRows(start: Boolean, controlsEnabled: Boolean = true) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = com.noop.ui.NoopPrefs.of(context)
@@ -607,11 +607,11 @@ internal fun FastReminderRows(start: Boolean) {
         scope.launch(Dispatchers.IO) { FastingStartWorker.refresh(context) }
     }
     val toggle = rememberNotificationToggle(change = { save(it, minutes) })
-    ToggleRow(stringResource(label), null, enabled, onChange = toggle)
+    ToggleRow(stringResource(label), null, enabled, enabled = controlsEnabled, onChange = toggle)
     if (enabled) {
         GoalStepper(stringResource(R.string.fast_alert_lead), stringResource(R.string.forge_plan_minutes, minutes),
-            { save(true, minutes - 5) }, { save(true, minutes + 5) })
-        WristChannelShortcut(FastingNotification.CHANNEL)
+            { save(true, minutes - 5) }, { save(true, minutes + 5) }, enabled = controlsEnabled)
+        if (controlsEnabled) WristChannelShortcut(FastingNotification.CHANNEL)
     }
 }
 
