@@ -422,6 +422,7 @@ internal object FastingNotification {
         if (activeReminder(manager, ID, running.startTs)?.isOngoing() == true) follow(context, running)
     }
 
+    @Synchronized
     private fun postTimer(context: Context, running: CoreFasting.Running, endingSoon: Boolean, alert: Boolean): Boolean {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         ensureChannel(context)
@@ -437,9 +438,18 @@ internal object FastingNotification {
         val endIntent = Intent(context, EndFastReceiver::class.java)
             .setData(Uri.Builder().scheme("noop").authority("end-fast").appendPath(running.id).build())
         val endAction = PendingIntent.getBroadcast(context, ID, endIntent, PendingIntent.FLAG_IMMUTABLE)
+        val titleText = context.getString(title)
+        if (!alert) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val current = activeReminder(manager, ID, running.startTs)
+            if (current?.isOngoing() == true &&
+                current.extras.getCharSequence(android.app.Notification.EXTRA_TITLE) == titleText &&
+                current.extras.getCharSequence(android.app.Notification.EXTRA_TEXT) == text &&
+                current.actions?.firstOrNull()?.actionIntent == endAction) return true
+        }
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_heart)
-            .setContentTitle(context.getString(title))
+            .setContentTitle(titleText)
             .apply { if (text != null) setContentText(text) }
             .setUsesChronometer(true)
             .setWhen(running.startTs * 1000)

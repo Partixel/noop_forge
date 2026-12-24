@@ -1,6 +1,10 @@
 import Foundation
 import WhoopStore
 
+private extension FastingWindow {
+    var targetEnd: Int? { targetMinutes.map { startTs + $0 * 60 } }
+}
+
 /// The fasting timer (Forge wave 2, 2026-12-18): a plain clock the wearer starts and stops. No streaks, no badges, no
 /// phases and nothing said about what a fast does to the body; it counts the time and, when the wearer picked a
 /// length, the time left. One rule for both phones: the iPhone calls it directly, Android through `fasting.*`.
@@ -39,7 +43,7 @@ public enum FastingTimer {
 
     public static func status(_ fast: FastingWindow, now: Int) -> Status {
         let elapsed = max(0, now - fast.startTs)
-        let targetEnd = fast.targetMinutes.map { fast.startTs + $0 * 60 }
+        let targetEnd = fast.targetEnd
         let remaining = targetEnd.map { max(0, $0 - now) }
         let reached = remaining == 0
         return Status(id: fast.id, startTs: fast.startTs, targetMinutes: fast.targetMinutes, elapsedSeconds: elapsed,
@@ -93,7 +97,7 @@ public enum FastingTimer {
             result.append(Reminder(start: start, event: event, fire: fire))
         }
         if let running {
-            add(start: false, event: running.targetMinutes.map { running.startTs + $0 * 60 }, lead: endLead)
+            add(start: false, event: running.targetEnd, lead: endLead)
         } else {
             add(start: true, event: due ?? next, lead: startLead)
             add(start: false, event: due.map { $0 + targetMinutes * 60 }, lead: endLead)
@@ -108,12 +112,10 @@ public enum FastingTimer {
             reminder: Int?, asksToEnd: Bool, alerts: [Reminder]) {
         let (running, settings, due) = try await resolve(store: store, now: now, bedtime: bedtime)
         let latest = running == nil ? try await store.latestFast() : nil
-        let lastTargetEnd = latest.flatMap { fast in
-            fast.targetMinutes.flatMap { fast.endTs == fast.startTs + $0 * 60 ? fast.endTs : nil }
-        }
+        let lastTargetEnd = latest.flatMap { $0.endTs == $0.targetEnd ? $0.endTs : nil }
         let reminder = latest?.endTs.map { $0 + (24 - settings.targetHours) * 3600 }
         let transitionAt = running.flatMap { fast in
-            fast.targetMinutes.map { fast.startTs + $0 * 60 }.flatMap { $0 > now ? $0 : nil }
+            fast.targetEnd.flatMap { $0 > now ? $0 : nil }
         } ?? due
         var alerts = reminders(running: running, due: due, next: reminder, targetMinutes: settings.targetMinutes,
                                startLead: startLead, endLead: endLead, now: now)
@@ -266,7 +268,7 @@ public enum FastingTimer {
 
     private static func resolveTarget(_ fast: FastingWindow, autoEnd: Bool, store: WhoopStore,
                                       now: Int) async throws -> FastingWindow? {
-        guard autoEnd, let target = fast.targetMinutes, target > 0, fast.startTs + target * 60 <= now else {
+        guard autoEnd, let target = fast.targetEnd, target > fast.startTs, target <= now else {
             return fast
         }
         try await store.finishFastAtTarget(now: now)
@@ -315,26 +317,11 @@ public enum FastingTimer {
         times.filter { $0 >= fast.startTs && $0 <= now + mealSlackSeconds }.min().map { min($0, now) }
     }
 
-    /// Called after meals were saved (`FoodLog.save`): the first one eaten during a running fast whose question was
-    /// not asked yet is kept, so the next screen asks once whether it ended the fast. A meal from before the fast
-    /// started, or a fast already asked about, changes nothing.
-    public static func noteMeal(store: WhoopStore, loggedAt: [Int], now: Int) async {
-        guard let running = try? await store.runningFast() else { return }
-        guard let first = mealTime(loggedAt, during: running, now: now) else { return }
-        try? await recordMeal(first, during: running, store: store)
-    }
-
     private static func recordMeal(_ first: Int, during running: FastingWindow, store: WhoopStore) async throws {
         guard !running.endAsked, running.mealAt == nil else { return }
         var next = running
         next.mealAt = first
         try await store.saveFastingWindow(next)
-    }
-
-    /// The running fast whose meal question waits to be asked, if any.
-    public static func pendingQuestion(store: WhoopStore) async -> FastingWindow? {
-        guard let running = try? await store.runningFast(), !running.endAsked, running.mealAt != nil else { return nil }
-        return running
     }
 
     /// The wearer's answer: `endFast` ends the fast when the meal was eaten; either way the fast is not asked again.

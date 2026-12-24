@@ -130,6 +130,13 @@ extension WhoopStore {
     }
 
     /// Move a running fast's start and finish it at its target if the revised end has passed.
+    // Bind the edited ID, proposed end (or Int.max), then proposed start.
+    private static let noOverlappingFast = """
+        NOT EXISTS (
+            SELECT 1 FROM fastingWindow WHERE id != ? AND startTs < ? AND (endTs IS NULL OR endTs > ?)
+        )
+        """
+
     public func editRunningFastStart(id: String, start: Int, now: Int) throws -> Bool {
         try syncWrite { db in
             guard let row = try Row.fetchOne(db, sql: "SELECT targetMinutes FROM fastingWindow WHERE id = ? AND endTs IS NULL",
@@ -143,9 +150,7 @@ extension WhoopStore {
             try db.execute(sql: """
                 UPDATE fastingWindow SET startTs = ?, endTs = ?,
                     mealAt = CASE WHEN ? IS NOT NULL OR mealAt < ? THEN NULL ELSE mealAt END
-                WHERE id = ? AND NOT EXISTS (
-                    SELECT 1 FROM fastingWindow WHERE id != ? AND startTs < ? AND (endTs IS NULL OR endTs > ?)
-                )
+                WHERE id = ? AND \(Self.noOverlappingFast)
                 """, arguments: [start, end, end, start, id, id, end ?? Int.max, start])
             return db.changesCount == 1
         }
@@ -156,9 +161,7 @@ extension WhoopStore {
         try syncWrite { db in
             try db.execute(sql: """
                 UPDATE fastingWindow SET startTs = ?, endTs = ?
-                WHERE id = ? AND endTs IS NOT NULL AND NOT EXISTS (
-                    SELECT 1 FROM fastingWindow WHERE id != ? AND startTs < ? AND (endTs IS NULL OR endTs > ?)
-                )
+                WHERE id = ? AND endTs IS NOT NULL AND \(Self.noOverlappingFast)
                 """, arguments: [start, end, id, id, end, start])
             return db.changesCount == 1
         }

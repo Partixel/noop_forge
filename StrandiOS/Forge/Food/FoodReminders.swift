@@ -24,12 +24,16 @@ enum FoodReminders {
 
     private static var scheduled: [FastingTimer.Reminder]?
 
-    static func scheduleFasts(_ alerts: [FastingTimer.Reminder], clearStart: Bool) {
+    private static var startCleared = false
+
+    static func scheduleFasts(_ reminders: [FastingTimer.Reminder], clearStart: Bool) {
         let center = UNUserNotificationCenter.current()
-        if clearStart {
+        if clearStart && !startCleared {
             center.removePendingNotificationRequests(withIdentifiers: [fastStart])
             center.removeDeliveredNotifications(withIdentifiers: [fastStart])
         }
+        startCleared = clearStart
+        let alerts = clearStart ? reminders.filter { !$0.start } : reminders
         guard alerts != scheduled else { return }
         for key in [fastStart, fastEnd] {
             if clearStart && key == fastStart { continue }
@@ -44,7 +48,11 @@ enum FoodReminders {
             let delay = Double(alert.fire) - Date().timeIntervalSince1970
             guard delay >= -30 else { continue }
             let content = UNMutableNotificationContent()
-            content.title = alert.start ? String(localized: "Fast starting soon") : String(localized: "Fast ending soon")
+            if alert.fire == alert.event {
+                content.title = alert.start ? String(localized: "Fast started") : String(localized: "Fast ended")
+            } else {
+                content.title = alert.start ? String(localized: "Fast starting soon") : String(localized: "Fast ending soon")
+            }
             content.body = Date(timeIntervalSince1970: Double(alert.event)).formatted(date: .omitted, time: .shortened)
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)

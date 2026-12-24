@@ -71,38 +71,54 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertTrue(after.isEmpty)
     }
 
+    private func logMeal(store: WhoopStore, loggedAt: [Int], now: Int) async throws {
+        let entries = loggedAt.map { time in
+            FoodLogEntry(id: UUID().uuidString, loggedAt: time,
+                         day: FoodLog.day(of: Date(timeIntervalSince1970: Double(time))),
+                         meal: "lunch", foodId: nil, name: "Lunch", grams: nil, per100g: nil,
+                         totals: NutrientAmounts([.energyKcal: 100]).stored, origin: .quick,
+                         createdAt: time, updatedAt: time)
+        }
+        try await FastingTimer.foodLogged(store: store, entries: entries, now: now)
+    }
+
+    private func pendingQuestion(store: WhoopStore) async throws -> FastingWindow? {
+        let state = try await FastingTimer.state(store: store, now: start)
+        return state.asksToEnd ? state.running : nil
+    }
+
     func testAMealDuringAFastAsksOnceAndEndsItWhenEaten() async throws {
         let store = try await WhoopStore.inMemory()
         try await FastingTimer.start(store: store, now: start, targetMinutes: nil)
         // A meal from before the fast asks nothing.
-        await FastingTimer.noteMeal(store: store, loggedAt: [start - 600], now: start + 3600)
-        let before = await FastingTimer.pendingQuestion(store: store)
+        try await logMeal(store: store, loggedAt: [start - 600], now: start + 3600)
+        let before = try await pendingQuestion(store: store)
         XCTAssertNil(before)
         // A meal during it asks.
-        await FastingTimer.noteMeal(store: store, loggedAt: [start + 14 * 3600, start + 14 * 3600 + 60],
+        try await logMeal(store: store, loggedAt: [start + 14 * 3600, start + 14 * 3600 + 60],
                                     now: start + 14 * 3600 + 120)
-        let pending = await FastingTimer.pendingQuestion(store: store)
+        let pending = try await pendingQuestion(store: store)
         XCTAssertEqual(pending?.mealAt, start + 14 * 3600)
         // Ending it ends at the meal, not at the answer.
         guard case .kept(let ended) = try await FastingTimer.answer(store: store, endFast: true, now: start + 15 * 3600) else {
             return XCTFail("ended")
         }
         XCTAssertEqual(ended.endTs, start + 14 * 3600)
-        let after = await FastingTimer.pendingQuestion(store: store)
+        let after = try await pendingQuestion(store: store)
         XCTAssertNil(after)
     }
 
     func testKeepingTheFastIsNotAskedAgain() async throws {
         let store = try await WhoopStore.inMemory()
         try await FastingTimer.start(store: store, now: start, targetMinutes: nil)
-        await FastingTimer.noteMeal(store: store, loggedAt: [start + 3600], now: start + 3600)
+        try await logMeal(store: store, loggedAt: [start + 3600], now: start + 3600)
         guard case .kept(let kept) = try await FastingTimer.answer(store: store, endFast: false, now: start + 3700) else {
             return XCTFail("kept")
         }
         XCTAssertNil(kept.endTs)
         XCTAssertTrue(kept.endAsked)
-        await FastingTimer.noteMeal(store: store, loggedAt: [start + 7200], now: start + 7200)
-        let pending = await FastingTimer.pendingQuestion(store: store)
+        try await logMeal(store: store, loggedAt: [start + 7200], now: start + 7200)
+        let pending = try await pendingQuestion(store: store)
         XCTAssertNil(pending)
         let running = try await store.runningFast()
         XCTAssertNotNil(running)
@@ -118,7 +134,7 @@ final class FastingTimerTests: XCTestCase {
                                  createdAt: now, updatedAt: now)
         let saved = await FoodLog.save(store: store, [entry])
         XCTAssertTrue(saved)
-        let pending = await FastingTimer.pendingQuestion(store: store)
+        let pending = try await pendingQuestion(store: store)
         XCTAssertEqual(pending?.mealAt, now - 60)
     }
 
@@ -494,7 +510,7 @@ final class FastingTimerTests: XCTestCase {
         XCTAssertEqual(pending, due)
         let snack = FoodLog.quickEntry(name: "Apple", kcal: 80, at: date.addingTimeInterval(1200), meal: .snack)
         try await FastingTimer.foodLogged(store: store, entries: [snack], now: snack.loggedAt)
-        let question = await FastingTimer.pendingQuestion(store: store)
+        let question = try await pendingQuestion(store: store)
         XCTAssertEqual(question?.startTs, due)
         XCTAssertEqual(question?.mealAt, snack.loggedAt)
     }
