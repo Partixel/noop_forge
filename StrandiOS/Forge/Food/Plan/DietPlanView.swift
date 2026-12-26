@@ -253,7 +253,7 @@ struct DietPlanView: View {
         VStack(alignment: .leading, spacing: 16) {
             DietExplainCard(image: "dietPhoto_entry", title: DietText.explainStartTitle, text: DietText.explainStart)
             Button { editing = true } label: {
-                Text("Plan your diet").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                Label("Plan your diet", systemImage: "list.clipboard").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
                     .foregroundStyle(ForgeColor.onAccent).background(ForgeColor.accent, in: .capsule)
             }
             .buttonStyle(.plain)
@@ -341,8 +341,15 @@ struct DietPlanLine: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 12) {
-                Image(model.planResult.map { DietArt.goal($0.goal, male: model.person?.male) } ?? DietArt.explain("path")).resizable().scaledToFill()
-                    .frame(width: 40, height: 40).clipShape(.circle).accessibilityHidden(true)
+                Group {
+                    if model.plan == nil {
+                        Image(systemName: "list.clipboard").foregroundStyle(ForgeColor.secondary)
+                    } else {
+                        Image(model.planResult.map { DietArt.goal($0.goal, male: model.person?.male) } ?? DietArt.explain("path"))
+                            .resizable().scaledToFill()
+                    }
+                }
+                .frame(width: 40, height: 40).clipShape(.circle).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ForgeColor.text)
                     Text(detail).font(.footnote).foregroundStyle(ForgeColor.secondary)

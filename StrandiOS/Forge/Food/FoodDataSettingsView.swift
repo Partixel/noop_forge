@@ -114,7 +114,7 @@ struct ForgeNutritionSettingsView: View {
                 }
             }
             Section {
-                Button("Food data") { foodData = true }
+                Button("Food data", systemImage: "slider.horizontal.3") { foodData = true }
             }
             Section {
                 Toggle("Write meals to Apple Health", isOn: $writeHealth)
@@ -160,7 +160,7 @@ struct ForgeNutritionSettingsView: View {
 
     @ViewBuilder
     private var goalLinks: some View {
-        Button("Plan your diet") { planning = true }
+        Button("Plan your diet", systemImage: "list.clipboard") { planning = true }
             .disabled(!model.loaded)
         NavigationLink("Energy") { ForgeEnergyView() }
     }

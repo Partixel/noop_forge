@@ -46,7 +46,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.TextSnippet
 import androidx.compose.material3.AlertDialog
@@ -637,7 +637,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                 Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.gap)) {
                     val foodButtons: @Composable () -> Unit = {
                         IconButton(onClick = { settingsSub = ForgeSettingsSub.FoodData }) {
-                            Icon(Icons.Rounded.Tune, stringResource(R.string.food_data_title), tint = Forge.sceneInk.text)
+                            Icon(Icons.Rounded.Settings, stringResource(R.string.food_data_title), tint = Forge.sceneInk.text)
                         }
                     }
                     if (asTab) {
@@ -653,7 +653,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                     FoodDayJump(day) { day = it }
                     if (asTab && dietPlanLoaded && dietPlan == null) {
                         SettingsCard(null, null) {
-                            LinkRow(stringResource(R.string.diet_plan_your_diet), null) {
+                            LinkRow(stringResource(R.string.diet_plan_your_diet), null, leadingIcon = Icons.Rounded.Assignment) {
                                 settingsSub = ForgeSettingsSub.DietPlanner
                             }
                         }
@@ -1782,12 +1782,12 @@ internal fun NutritionSettingsCards(
     showNotifications: Boolean = false,
 ) {
     FoodGoalsCard {
-        LinkRow(stringResource(R.string.diet_plan_your_diet), null) { onOpen(ForgeSettingsSub.DietPlanner) }
+        LinkRow(stringResource(R.string.diet_plan_your_diet), null, leadingIcon = Icons.Rounded.Assignment) { onOpen(ForgeSettingsSub.DietPlanner) }
         RowDivider()
         LinkRow(stringResource(R.string.forge_energy_title), null) { onOpen(ForgeSettingsSub.EnergyOverview) }
     }
     ForgeTitledCard(null, null) {
-        ForgeLinkRow(stringResource(R.string.food_data_title), null) { onOpen(ForgeSettingsSub.FoodData) }
+        LinkRow(stringResource(R.string.food_data_title), null, leadingIcon = Icons.Rounded.Settings) { onOpen(ForgeSettingsSub.FoodData) }
     }
     FoodExtrasCards(scroll, showNotifications)
     ForgeTitledCard(null, null) {

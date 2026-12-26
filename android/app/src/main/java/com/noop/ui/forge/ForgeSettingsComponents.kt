@@ -384,13 +384,18 @@ internal fun <T> SettingsChoiceRow(
 /** A row that opens something: title over an optional detail line, then a chevron. */
 @Composable
 internal fun LinkRow(title: String, detail: String?, busy: Boolean = false, enabled: Boolean = true,
-                     trailingIcon: ImageVector = Icons.Rounded.ChevronRight, onClick: () -> Unit) {
+                     trailingIcon: ImageVector = Icons.Rounded.ChevronRight, leadingIcon: ImageVector? = null,
+                     onClick: () -> Unit) {
     val colors = Forge.colors
     Row(Modifier.fillMaxWidth().heightIn(min = ForgeMetrics.minHitTarget)
             .alpha(if (enabled) 1f else Palette.disabledOpacity)
             .clickable(enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .padding(vertical = ForgeMetrics.space2),
         verticalAlignment = Alignment.CenterVertically) {
+        if (leadingIcon != null) {
+            Icon(leadingIcon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(ForgeMetrics.space3))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = Forge.type.body, color = colors.text)
             if (detail != null) Text(detail, style = Forge.type.footnote, color = colors.textSecondary)

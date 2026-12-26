@@ -1,6 +1,7 @@
 package com.noop.ui.forge
 
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.material.icons.rounded.ArrowCircleRight
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Forum
@@ -638,8 +639,12 @@ internal fun DietPlanLine(plan: CoreDietPlan.Plan?, resolved: CoreDietPlan.Resol
     val colors = Forge.colors
     Row(Modifier.fillMaxWidth().clip(CircleShape).background(colors.surface).clickable(role = Role.Button, onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(plan?.let { dietFormArt(context, it.form) } ?: R.drawable.diet_photo_entry), null, contentScale = ContentScale.Crop,
-              modifier = Modifier.size(40.dp).clip(CircleShape))
+        if (plan == null) {
+            Icon(Icons.Rounded.Assignment, null, tint = colors.textSecondary, modifier = Modifier.size(40.dp).padding(8.dp))
+        } else {
+            Image(painterResource(dietFormArt(context, plan.form)), null, contentScale = ContentScale.Crop,
+                  modifier = Modifier.size(40.dp).clip(CircleShape))
+        }
         Spacer(Modifier.width(ForgeMetrics.space3))
         Column(Modifier.weight(1f)) {
             Text(if (plan == null || resolved == null) stringResource(R.string.diet_plan_your_diet)

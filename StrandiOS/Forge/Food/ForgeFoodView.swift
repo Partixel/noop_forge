@@ -141,7 +141,7 @@ struct ForgeFoodView: View {
         .forgeDetailBar(title: String(localized: "Nutrition"), showsTitle: scrolledPast)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Food data", systemImage: "gearshape", action: openSettings).labelStyle(.iconOnly)
+                Button("Food data", systemImage: "slider.horizontal.3", action: openSettings).labelStyle(.iconOnly)
             }
         }
         #if DEBUG
