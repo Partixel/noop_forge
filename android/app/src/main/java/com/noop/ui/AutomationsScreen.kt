@@ -57,18 +57,20 @@ internal fun NapDetectionCard(viewModel: AppViewModel) {
 }
 
 @Composable
-internal fun PendingNapReviews(viewModel: AppViewModel) {
+internal fun PendingNapReviews(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val pending by viewModel.pendingNaps.collectAsStateWithLifecycle(initialValue = emptyList())
     if (pending.isEmpty()) return
     val scope = rememberCoroutineScope()
-    SettingsCard(title = uiString(R.string.l10n_automations_screen_nap_detection_ca2dedf5), blurb = null) {
-        pending.forEachIndexed { index, nap ->
-            if (index > 0) RowDivider()
-            NapReviewRow(
-                nap = nap,
-                onAccept = { scope.launch { viewModel.acceptDetectedNap(nap) } },
-                onDismiss = { viewModel.dismissDetectedNap(nap) },
-            )
+    Column(modifier) {
+        SettingsCard(title = uiString(R.string.l10n_automations_screen_nap_detection_ca2dedf5), blurb = null) {
+            pending.forEachIndexed { index, nap ->
+                if (index > 0) RowDivider()
+                NapReviewRow(
+                    nap = nap,
+                    onAccept = { scope.launch { viewModel.acceptDetectedNap(nap) } },
+                    onDismiss = { viewModel.dismissDetectedNap(nap) },
+                )
+            }
         }
     }
 }

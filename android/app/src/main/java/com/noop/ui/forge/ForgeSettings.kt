@@ -619,11 +619,7 @@ private fun Page(page: ForgeSettingsPage, viewModel: AppViewModel, onBack: () ->
                     SleepAlertsCard(viewModel) { onOpen(ForgeSettingsSub.Alarms) }
                     com.noop.ui.NapDetectionCard(viewModel)
                 }
-                ForgeSettingsPage.Nutrition -> SettingsCard(null, null) {
-                    LinkRow(stringResource(R.string.food_data_title), null) { onOpen(ForgeSettingsSub.FoodData) }
-                    RowDivider()
-                    LinkRow(stringResource(R.string.diet_plan_your_diet), null) { onOpen(ForgeSettingsSub.DietPlanner) }
-                }
+                ForgeSettingsPage.Nutrition -> NutritionSettingsCards(scroll, onOpen)
                 ForgeSettingsPage.QuietHours -> QuietHoursSection()
                 ForgeSettingsPage.WristAlerts -> WristAlertsSection(viewModel, onOpen, onOpenPage)
                 ForgeSettingsPage.Training -> {
@@ -800,9 +796,14 @@ private fun SubScreen(sub: ForgeSettingsSub, viewModel: AppViewModel, onBack: ()
     val context = LocalContext.current
     when (sub) {
         ForgeSettingsSub.Alarms -> Hosted(stringResource(sub.titleRes), onBack) { com.noop.ui.SmartAlarmScreen(viewModel) }
-        ForgeSettingsSub.FoodData, ForgeSettingsSub.FoodReminders ->
-            ForgeFoodDataPage(onBack, onSetup = { onOpen(ForgeSettingsSub.FoodSetup) },
-                              showNotifications = sub == ForgeSettingsSub.FoodReminders)
+        ForgeSettingsSub.FoodData -> ForgeFoodDataPage(onBack)
+        ForgeSettingsSub.FoodReminders -> {
+            val scroll = rememberScrollState()
+            SettingsColumn(scroll) {
+                PageTitle(stringResource(ForgeSettingsPage.Nutrition.titleRes), onBack)
+                NutritionSettingsCards(scroll, onOpen, showNotifications = true)
+            }
+        }
         ForgeSettingsSub.FoodSetup -> ForgeFoodSetupPage { markFoodSetupDone(context); onBack() }
         ForgeSettingsSub.DietPlanner -> DietPlannerSettings(onBack)
         ForgeSettingsSub.StepsCalibration -> Hosted(stringResource(sub.titleRes), onBack) {

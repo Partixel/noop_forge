@@ -40,6 +40,7 @@ struct ForgeSleepView: View {
     /// already holds (`restValue`), so the head never waits on this read.
     @State private var restSeries: [(day: String, value: Double)] = []
     @State private var historyRange: HistoryRange = .month
+    @AppStorage(NapReviewStore.pendingKey) private var pendingNapData = Data()
     @ObservedObject private var layoutStore = ForgePageLayoutStore.sleep
     @State private var historyMetric: SleepTrendMetric = .hours
     /// Regularity by wake day: seeded from memory on appear (`memoryConsistencyByDay`), then the 400-day series.
@@ -84,7 +85,9 @@ struct ForgeSleepView: View {
                     ForgeLargeHeader(title: "Sleep", onProfile: onProfile) {
                         ForgeTabActions(tab: .sleep, page: .sleep, day: wakeKey)
                     }.id("forge-sleep-top")
-                    AutomationsView(scope: .pendingNaps)
+                    if !repo.activeDeviceIsAppleWatch, !NapReviewStore.pending(data: pendingNapData).isEmpty {
+                        AutomationsView(scope: .pendingNaps)
+                    }
                     VStack(alignment: .leading, spacing: 14) {
                         // The page as one story (owner, 2026-11-28): last night, the night in detail, tonight, the
                         // weeks. The coach is the header's button; a second one under the tiles said the same.
@@ -158,6 +161,15 @@ struct ForgeSleepView: View {
                             ForEach(layoutStore.layout.visible, id: \.self) { section in
                                 sleepSection(section).forgeArrangeHold(layoutStore)
                                     .id(section)
+                            }
+                            if !layoutStore.layout.visible.contains("tonight") {
+                                NavigationLink {
+                                    ForgeSleepSettingsView()
+                                } label: {
+                                    ForgeRow(systemImage: "bed.double", tint: ForgeColor.rest,
+                                             title: String(localized: "Sleep"), plainMark: true)
+                                }
+                                .buttonStyle(.plain)
                             }
                             ForgeArrangeHint()
                             ForgeArrangeFoot(store: layoutStore)

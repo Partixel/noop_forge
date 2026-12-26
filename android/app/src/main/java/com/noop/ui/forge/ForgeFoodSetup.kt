@@ -85,6 +85,7 @@ internal fun ForgeFoodSetupPage(onDone: () -> Unit) {
             FoodProductDataCards()
         } else {
             SetupHeader(R.drawable.food_score_hero, stringResource(R.string.food_setup_extras_title), stringResource(R.string.food_setup_extras_body))
+            FoodEstimateCard()
             FoodExtrasCards()
         }
         Button(onClick = { if (step == 0) step = 1 else onDone() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
