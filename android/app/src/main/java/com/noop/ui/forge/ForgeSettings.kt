@@ -233,6 +233,7 @@ enum class ForgeSettingsSub(val titleRes: Int, val cards: Set<ClassicSettingsCar
     FoodSetup(R.string.food_setup_again),
     FoodReminders(R.string.food_reminder_channel),
     DietPlanner(R.string.diet_plan_your_diet),
+    EnergyOverview(R.string.forge_energy_title),
     StepsCalibration(R.string.l10n_settings_screen_steps_estimate_ce7a604d, closes = true),
     StrapConnection(R.string.fsw8_strap_conn_title),
     HeartRateSharing(R.string.fsp2_hrs_title),
@@ -806,6 +807,7 @@ private fun SubScreen(sub: ForgeSettingsSub, viewModel: AppViewModel, onBack: ()
         }
         ForgeSettingsSub.FoodSetup -> ForgeFoodSetupPage { markFoodSetupDone(context); onBack() }
         ForgeSettingsSub.DietPlanner -> DietPlannerSettings(onBack)
+        ForgeSettingsSub.EnergyOverview -> ForgeEnergyOverview(onBack)
         ForgeSettingsSub.StepsCalibration -> Hosted(stringResource(sub.titleRes), onBack) {
             val profile = remember { ProfileStore.from(context) }
             var revision by remember { mutableIntStateOf(0) }

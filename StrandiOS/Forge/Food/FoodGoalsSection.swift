@@ -3,11 +3,12 @@ import SwiftUI
 import StrandCore
 
 /// The calorie goal (follow the energy plan, or a fixed number) and how it splits into protein, carbohydrate and fat.
-struct FoodGoalsSection: View {
+struct FoodGoalsSection<Links: View>: View {
     @Binding var fixedKcal: Double
     @Binding var protein: Double
     @Binding var carbs: Double
     @Binding var fat: Double
+    @ViewBuilder var links: () -> Links
 
     var body: some View {
         Section {
@@ -20,6 +21,7 @@ struct FoodGoalsSection: View {
             Stepper(value: $protein, in: 10...40, step: 5) { LabeledContent("Protein", value: "\(Int(protein)) %") }
             Stepper(value: $carbs, in: 20...65, step: 5) { LabeledContent("Carbs", value: "\(Int(carbs)) %") }
             Stepper(value: $fat, in: 15...45, step: 5) { LabeledContent("Fat", value: "\(Int(fat)) %") }
+            links()
         } header: {
             Text("Goals")
         } footer: {

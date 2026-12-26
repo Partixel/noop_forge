@@ -1781,10 +1781,13 @@ internal fun NutritionSettingsCards(
     onOpen: (ForgeSettingsSub) -> Unit,
     showNotifications: Boolean = false,
 ) {
-    FoodGoalsCard()
+    FoodGoalsCard {
+        LinkRow(stringResource(R.string.diet_plan_your_diet), null) { onOpen(ForgeSettingsSub.DietPlanner) }
+        RowDivider()
+        LinkRow(stringResource(R.string.forge_energy_title), null) { onOpen(ForgeSettingsSub.EnergyOverview) }
+    }
     ForgeTitledCard(null, null) {
         ForgeLinkRow(stringResource(R.string.food_data_title), null) { onOpen(ForgeSettingsSub.FoodData) }
-        ForgeLinkRow(stringResource(R.string.diet_plan_your_diet), null) { onOpen(ForgeSettingsSub.DietPlanner) }
     }
     FoodExtrasCards(scroll, showNotifications)
     ForgeTitledCard(null, null) {
@@ -2015,13 +2018,13 @@ private fun downloadPack(context: android.content.Context, pack: OfferedPack): S
 /** The calorie goal (the energy plan's, or a fixed number) and its split, as iOS `FoodGoalsSection`, same keys.
  *  The fixed goal lives in the core (`CalorieGoal`, D2); the preference keeps only its backup echo. */
 @Composable
-private fun FoodGoalsCard() {
+private fun FoodGoalsCard(links: @Composable () -> Unit) {
     val context = LocalContext.current
     // While a diet plan sets the calories and macros, these settings change nothing (`FoodGoalAuthority`), so the
     // card says where the goal comes from instead, as iOS's `FoodDataSettingsView` does.
     val planRaw = remember { com.noop.ui.NoopPrefs.of(context).getString(CoreDietPlan.KEY, null) }
     if (CoreDietPlan.Plan.parse(planRaw) != null) {
-        ForgeTitledCard(stringResource(R.string.food_goals), stringResource(R.string.food_goals_from_plan)) {}
+        ForgeTitledCard(stringResource(R.string.food_goals), stringResource(R.string.food_goals_from_plan)) { links() }
         return
     }
     val prefs = remember { com.noop.ui.NoopPrefs.of(context) }
@@ -2053,6 +2056,8 @@ private fun FoodGoalsCard() {
         GoalStepper(stringResource(R.string.food_protein), "${protein.roundToInt()} %", { protein = maxOf(10.0, protein - 5); save() }, { protein = minOf(40.0, protein + 5); save() })
         GoalStepper(stringResource(R.string.food_carbs), "${carbs.roundToInt()} %", { carbs = maxOf(20.0, carbs - 5); save() }, { carbs = minOf(65.0, carbs + 5); save() })
         GoalStepper(stringResource(R.string.food_fat), "${fat.roundToInt()} %", { fat = maxOf(15.0, fat - 5); save() }, { fat = minOf(45.0, fat + 5); save() })
+        RowDivider()
+        links()
     }
 }
 

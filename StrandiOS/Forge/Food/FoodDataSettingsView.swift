@@ -103,17 +103,18 @@ struct ForgeNutritionSettingsView: View {
     var body: some View {
         Form {
             if !FoodGoalAuthority.planSetsGoals(planRaw: planRaw) {
-                FoodGoalsSection(fixedKcal: $fixedKcal, protein: $proteinPercent, carbs: $carbsPercent, fat: $fatPercent)
+                FoodGoalsSection(fixedKcal: $fixedKcal, protein: $proteinPercent, carbs: $carbsPercent, fat: $fatPercent) {
+                    goalLinks
+                }
             } else {
                 Section("Goals") {
                     Text("Your calories and macros come from your diet plan. Change them on the plan page at the top of Nutrition.")
                         .foregroundStyle(ForgeColor.secondary)
+                    goalLinks
                 }
             }
             Section {
                 Button("Food data") { foodData = true }
-                Button("Plan your diet") { planning = true }
-                    .disabled(!model.loaded)
             }
             Section {
                 Toggle("Write meals to Apple Health", isOn: $writeHealth)
@@ -155,6 +156,13 @@ struct ForgeNutritionSettingsView: View {
         } message: {
             Text("Allow notifications for Forge in the iPhone's Settings to get the reminders.")
         }
+    }
+
+    @ViewBuilder
+    private var goalLinks: some View {
+        Button("Plan your diet") { planning = true }
+            .disabled(!model.loaded)
+        NavigationLink("Energy") { ForgeEnergyView() }
     }
 
     private func loadGoal() async {

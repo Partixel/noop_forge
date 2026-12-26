@@ -79,6 +79,13 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
+@Composable
+internal fun ForgeEnergyOverview(onBack: () -> Unit) {
+    var detail by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = detail) { detail = false }
+    if (detail) ForgeEnergyDetailPage(onBack = { detail = false }, fromPlan = true) else ForgeEnergyPlanPage(onBack, onDetail = { detail = true })
+}
+
 /**
  * Fork (DX23876), Forge parity 2026-11: the Energy page as iOS's `ForgeEnergyView`. One question first, "how much have
  * I burned, against a usual day?", answered by one ring: resting and active energy as two arcs, a usual day as the
