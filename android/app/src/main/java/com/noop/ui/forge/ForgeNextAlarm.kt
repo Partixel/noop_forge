@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.noop.R
 import com.noop.alarm.NextAlarm
 import com.noop.alarm.SmartAlarmStore
@@ -89,9 +90,10 @@ internal fun rememberAlarmStatement(viewModel: AppViewModel): AlarmStatement? {
 
 @Composable
 internal fun NextAlarmReadout(alarm: AlarmStatement) {
+    val labelStyle = Forge.type.body.copy(fontWeight = FontWeight.SemiBold)
     val end = alarm.fireAt
     if (end == null) {
-        Text(stringResource(R.string.sleep_no_next_alarm), style = Forge.type.headline, color = Forge.colors.text)
+        Text(stringResource(R.string.sleep_no_next_alarm), style = labelStyle, color = Forge.colors.text)
         return
     }
     val today = Instant.ofEpochMilli(alarm.nowMs).atZone(end.zone).toLocalDate()
@@ -104,13 +106,13 @@ internal fun NextAlarmReadout(alarm: AlarmStatement) {
         start.toLocalDate() == end.toLocalDate() -> "$endDay · ${start.format(clock)} → $endTime"
         else -> "${alarmDayLabel(start.toLocalDate(), today)} · ${start.format(clock)} → $endDay · $endTime"
     }
-    Text(stringResource(R.string.sleep_next_phone_alarm), style = Forge.type.subhead, color = Forge.colors.textSecondary)
-    Text(time, style = Forge.type.title1, color = Forge.colors.text)
+    Text(stringResource(R.string.sleep_next_phone_alarm), style = labelStyle, color = Forge.colors.text)
+    Text(time, style = Forge.type.subhead, color = Forge.colors.textSecondary)
     val remaining = alarmTimeRemaining(end.toInstant().toEpochMilli() - alarm.nowMs)
     val countdown = if (start != null) {
         stringResource(R.string.forge_join_dot, stringResource(R.string.alarm_guaranteed_wake), remaining)
     } else remaining
-    Text(countdown, style = Forge.type.body, color = Forge.colors.rest)
+    Text(countdown, style = Forge.type.caption, color = Forge.colors.textSecondary)
 }
 
 @Composable

@@ -418,12 +418,12 @@ struct ForgeSleepView: View {
                 NextAlarmMoment { fire, now in
                     if let fire {
                         Text("Next alarm \(NextStrapAlarm.shortLabel(for: fire, now: now))")
-                            .font(.headline).foregroundStyle(ForgeColor.text)
                     } else {
                         Text("No alarm set")
-                            .font(.headline).foregroundStyle(ForgeColor.text)
                     }
                 }
+                .font(.system(.body, weight: .semibold))
+                .foregroundStyle(ForgeColor.text)
             }
             .forgeCard(radius: ForgeRadius.card, padding: 16)
         }
