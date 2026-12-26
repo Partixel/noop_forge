@@ -13,7 +13,7 @@ struct AutomationsView: View {
         case all, strapActions, notifications
         /// Single cards another Settings page draws in its own column: cycle awareness on Profile, the nap
         /// check in Sleep settings and the rhythm picture in Lab (new design, 2026-12 regrouping).
-        case cycle, naps, pendingNaps, rhythm
+        case cycle, naps, rhythm
     }
 
     var scope: Scope = .all
@@ -43,12 +43,8 @@ struct AutomationsView: View {
     private var cycleOptInApplies: Bool { model.profile.cycleAwarenessApplies }
     /// v5 Rhythm experimental gate (the screen still shows its own consent clickwrap when opened).
     @AppStorage(RhythmConsent.enabledKey) private var rhythmEnabled = false
-    /// Short-nap review (#49): the opt-in switch and the queue it feeds, read when the screen appears.
+    /// Short-nap review (#49): the opt-in switch for nap detection.
     @AppStorage(NapReviewPrefs.enabledKey) private var napDetectionEnabled = false
-    @AppStorage(NapReviewStore.pendingKey) private var pendingNapData = Data()
-    /// What the last answer to a found nap came to when it was not simply kept: already stored, not a valid
-    /// window, or a write the store refused. The same sentences "Add a sleep" says for the same outcomes.
-    @State private var napReviewNote: String?
     @AppStorage(FertileReminder.enabledKey) private var fertileReminder = false
     @AppStorage(FertileReminder.discreetKey) private var fertileDiscreet = true
     /// Inactivity reminder (#419) — UI-local store, persisted in UserDefaults. The buzz itself fires
@@ -103,7 +99,6 @@ struct AutomationsView: View {
         switch scope {
         case .cycle: if cycleOptInApplies { cycleCard }
         case .naps: if !repo.activeDeviceIsAppleWatch { napReviewCard }
-        case .pendingNaps: if !repo.activeDeviceIsAppleWatch { pendingNapCard }
         case .rhythm: rhythmCard
         case .all, .strapActions, .notifications: fullPage
         }
@@ -144,7 +139,7 @@ struct AutomationsView: View {
             if scope != .strapActions {
                 if scope == .all, !repo.activeDeviceIsAppleWatch {
                     napReviewCard
-                    pendingNapCard
+                    PendingNapReviews()
                 }
                 if !repo.activeDeviceIsAppleWatch { inactivityCard }
                 illnessCard
@@ -182,7 +177,7 @@ struct AutomationsView: View {
         // The page's name in the Settings index, so the row and the page it opens say the same thing.
         case .notifications: return "Alerts and reminders"
         case .cycle: return "Cycle awareness"
-        case .naps, .pendingNaps: return "Nap check"
+        case .naps: return "Nap check"
         case .rhythm: return "Rhythm"
         }
     }
@@ -192,7 +187,7 @@ struct AutomationsView: View {
         case .all: return "Make the strap do things: tap to act, walk away to lock, train by feel."
         case .strapActions: return "Double-tap and buzzes"
         case .notifications: return "Lock Screen, wrist alerts and reminders"
-        case .cycle, .naps, .pendingNaps, .rhythm: return ""
+        case .cycle, .naps, .rhythm: return ""
         }
     }
 
@@ -603,78 +598,6 @@ struct AutomationsView: View {
                     .onChangeCompat(of: napDetectionEnabled) { on in
                         if on { NapReviewPrefs.setHighWater(Int(Date().timeIntervalSince1970)) }
                     }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var pendingNapCard: some View {
-        let pendingNaps = NapReviewStore.pending(data: pendingNapData)
-        if !pendingNaps.isEmpty {
-            Section2(icon: "powersleep", title: String(localized: "Nap check")) {
-                SettingsRowStack {
-                    if let napReviewNote {
-                        Text(napReviewNote)
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                    }
-                    ForEach(pendingNaps) { nap in
-                        if nap.id != pendingNaps.first?.id {
-                            Divider().overlay(StrandPalette.hairline)
-                        }
-                        napReviewRow(nap)
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func napReviewRow(_ nap: PendingNap) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("\(Night.clockString(nap.start)) to \(Night.clockString(nap.end))")
-                .font(StrandFont.body)
-                .foregroundStyle(StrandPalette.textPrimary)
-            HStack(spacing: 8) {
-                Text("\(nap.durationMin) min")
-                if let bpm = nap.meanHr { Text("\(bpm) bpm") }
-            }
-            .font(StrandFont.footnote)
-            .foregroundStyle(StrandPalette.textTertiary)
-            HStack(spacing: 12) {
-                Button { Task { await keep(nap) } } label: { Text("Keep this nap") }
-                    .buttonStyle(NoopButtonStyle(.primary))
-                Button { NapReviewStore.dismiss(id: nap.id); napReviewNote = nil } label: {
-                    Text("Not a nap")
-                }
-                .buttonStyle(NoopButtonStyle(.secondary))
-            }
-        }
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Keeping a found nap goes through the same gate and the same write as "Add a sleep": a nap that lies
-    /// over a sleep already stored is not written again (the detector looks at motion and heart rate, not at
-    /// what the sleep pass already found, so this is where the duplicate is caught), and a write the store
-    /// refused leaves the question where it was instead of dropping it unanswered.
-    private func keep(_ nap: PendingNap) async {
-        switch await model.repo.manualSleepPreflight(startTs: nap.start, endTs: nap.end) {
-        case .invalidWindow:
-            NapReviewStore.remove(id: nap.id)
-            napReviewNote = String(localized: "Those times aren't a valid sleep window, so nothing was added.")
-        case .blocked(let start, let end):
-            NapReviewStore.remove(id: nap.id)
-            let span = SleepNightEditing.spanText(start: start, end: end)
-            napReviewNote = String(localized: "You already have a sleep from \(span). Two sleeps over the same hours would count those hours twice.")
-        case .noRawData, .ok:
-            let outcome = await SleepNightEditing.commitAdded(bedTs: nap.start, wakeTs: nap.end,
-                                                              repo: model.repo, appModel: model)
-            if outcome == .success {
-                NapReviewStore.remove(id: nap.id)
-                napReviewNote = nil
-            } else {
-                napReviewNote = String(localized: "Adding this sleep failed. Nothing was changed; try again.")
             }
         }
     }
@@ -1186,5 +1109,85 @@ private struct ToggleRow: View {
                 .accessibilityLabel(label)
         }
         .frame(minHeight: 44).padding(.vertical, 4)
+    }
+}
+
+struct PendingNapReviews: View {
+    @EnvironmentObject private var model: AppModel
+    @AppStorage(NapReviewStore.pendingKey) private var pendingNapData = Data()
+    /// What the last answer to a found nap came to when it was not simply kept: already stored, not a valid
+    /// window, or a write the store refused. The same sentences "Add a sleep" says for the same outcomes.
+    @State private var napReviewNote: String?
+
+    @ViewBuilder
+    var body: some View {
+        let pendingNaps = NapReviewStore.pending(data: pendingNapData)
+        if !pendingNaps.isEmpty {
+            Section2(icon: "powersleep", title: String(localized: "Nap check")) {
+                SettingsRowStack {
+                    if let napReviewNote {
+                        Text(napReviewNote)
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    }
+                    ForEach(pendingNaps) { nap in
+                        if nap.id != pendingNaps.first?.id {
+                            Divider().overlay(StrandPalette.hairline)
+                        }
+                        napReviewRow(nap)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func napReviewRow(_ nap: PendingNap) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(Night.clockString(nap.start)) to \(Night.clockString(nap.end))")
+                .font(StrandFont.body)
+                .foregroundStyle(StrandPalette.textPrimary)
+            HStack(spacing: 8) {
+                Text("\(nap.durationMin) min")
+                if let bpm = nap.meanHr { Text("\(bpm) bpm") }
+            }
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.textTertiary)
+            HStack(spacing: 12) {
+                Button { Task { await keep(nap) } } label: { Text("Keep this nap") }
+                    .buttonStyle(NoopButtonStyle(.primary))
+                Button { NapReviewStore.dismiss(id: nap.id); napReviewNote = nil } label: {
+                    Text("Not a nap")
+                }
+                .buttonStyle(NoopButtonStyle(.secondary))
+            }
+        }
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Keeping a found nap goes through the same gate and the same write as "Add a sleep": a nap that lies
+    /// over a sleep already stored is not written again (the detector looks at motion and heart rate, not at
+    /// what the sleep pass already found, so this is where the duplicate is caught), and a write the store
+    /// refused leaves the question where it was instead of dropping it unanswered.
+    private func keep(_ nap: PendingNap) async {
+        switch await model.repo.manualSleepPreflight(startTs: nap.start, endTs: nap.end) {
+        case .invalidWindow:
+            NapReviewStore.remove(id: nap.id)
+            napReviewNote = String(localized: "Those times aren't a valid sleep window, so nothing was added.")
+        case .blocked(let start, let end):
+            NapReviewStore.remove(id: nap.id)
+            let span = SleepNightEditing.spanText(start: start, end: end)
+            napReviewNote = String(localized: "You already have a sleep from \(span). Two sleeps over the same hours would count those hours twice.")
+        case .noRawData, .ok:
+            let outcome = await SleepNightEditing.commitAdded(bedTs: nap.start, wakeTs: nap.end,
+                                                              repo: model.repo, appModel: model)
+            if outcome == .success {
+                NapReviewStore.remove(id: nap.id)
+                napReviewNote = nil
+            } else {
+                napReviewNote = String(localized: "Adding this sleep failed. Nothing was changed; try again.")
+            }
+        }
     }
 }
