@@ -144,10 +144,18 @@ struct ForgeNutritionSettingsView: View {
         .navigationTitle("Nutrition")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadGoal() }
-        .task { if !model.loaded { await model.load(repo: repo, profile: Repository.analyticsProfile(profile)) } }
         .onChange(of: fixedKcal) { _, kcal in saveGoal(kcal) }
         .sheet(isPresented: $foodData) { FoodDataSettingsView() }
-        .sheet(isPresented: $planning) { DietPlannerView(model: model, start: model.plan) }
+        .sheet(isPresented: $planning) {
+            if model.loaded {
+                DietPlannerView(model: model, start: model.plan)
+            } else {
+                ProgressView().task {
+                    await model.load(repo: repo, profile: Repository.analyticsProfile(profile))
+                    if !Task.isCancelled && !model.loaded { planning = false }
+                }
+            }
+        }
         .sheet(isPresented: $setup, onDismiss: {
             UserDefaults.standard.set(true, forKey: FoodProductDataPrefs.setupDoneKey)
         }) { FoodSetupSheet() }
@@ -161,7 +169,6 @@ struct ForgeNutritionSettingsView: View {
     @ViewBuilder
     private var goalLinks: some View {
         Button("Plan your diet", systemImage: "list.clipboard") { planning = true }
-            .disabled(!model.loaded)
         NavigationLink("Energy") { ForgeEnergyView() }
     }
 
