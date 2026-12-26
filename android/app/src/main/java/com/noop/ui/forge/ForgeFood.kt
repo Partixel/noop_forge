@@ -150,29 +150,33 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
     var hiddenEntries by remember { mutableStateOf(emptySet<String>()) }
     val undo = rememberForgeUndoState()
     // The diet plan (decision 2026-11-09) outranks the base goals; its figures come from the core.
-    var dietPlan by remember { mutableStateOf(CoreDietPlan.load(context)) }
-    var dietPlanLoaded by remember { mutableStateOf(false) }
+    var dietPlan by remember(context) { mutableStateOf(CoreDietPlan.load(context)) }
+    var dietPlanLoaded by remember(context) { mutableStateOf(false) }
     var planResolved by remember { mutableStateOf<CoreDietPlan.Resolved?>(null) }
     var keepFailed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var planWeek by remember { mutableStateOf<CoreDietPlan.Outcome?>(null) }
     var planWeekApplied by remember { mutableStateOf(false) }
-    var savedPlan by remember(context) { mutableStateOf(dietPlan) }
+    fun savePlan(plan: CoreDietPlan.Plan?) {
+        // Own edits keep the weekly undo available when the preference listener runs.
+        dietPlan = plan
+        dietPlanLoaded = true
+        CoreDietPlan.save(context, plan)
+    }
     androidx.compose.runtime.DisposableEffect(context) {
-        val stop = CoreDietPlan.observeSavedPlan(context) { savedPlan = it }
-        savedPlan = CoreDietPlan.load(context)
+        val stop = CoreDietPlan.observeSavedPlan(context) { saved ->
+            if (saved != dietPlan) {
+                dietPlan = saved
+                planWeek = null
+                planWeekApplied = false
+            }
+            dietPlanLoaded = true
+        }
         onDispose { stop() }
     }
-    LaunchedEffect(savedPlan) {
-        if (savedPlan != dietPlan) {
-            dietPlan = savedPlan
-            planWeek = null
-            planWeekApplied = false
-        }
-    }
     LaunchedEffect(context) {
-        val initial = savedPlan
         val linked = withContext(Dispatchers.IO) { CoreDietPlan.loadLinked(context) }
-        if (CoreDietPlan.load(context) == initial && dietPlan == initial) dietPlan = linked
+        // A save while the weight goal was loading takes precedence.
+        if (!dietPlanLoaded) dietPlan = linked
         dietPlanLoaded = true
     }
     var planInputs by remember { mutableStateOf<Pair<Double?, Double?>>(null to null) }
@@ -255,7 +259,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
             // `adoptBurnModel`): Forge's old adjustments start from zero and the page says once what changed.
             CoreDietPlan.load(context)?.let { current ->
                 CoreDietPlan.adoptBurnModel(context, current, plan?.everydayMeanKcal)?.let { adopted ->
-                    CoreDietPlan.save(context, adopted); dietPlan = adopted
+                    savePlan(adopted)
                 }
             }
             // Once a day: the weekly look at the plan. Simple mode with Forge steering applies the change (with undo).
@@ -267,7 +271,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                     planWeek = outcome
                     if (outcome != null && outcome.hold == null && current.mode == "simple" && current.steering == "coached") {
                         val next = current.copy(adjustmentKcal = current.adjustmentKcal + outcome.changeKcal, lastAdjustedDay = today)
-                        CoreDietPlan.save(context, next); dietPlan = next; planWeekApplied = true
+                        savePlan(next); planWeekApplied = true
                     }
                 }
             }
@@ -481,7 +485,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
         ForgeDietPlanPage(currentPlan, planResolved, planWeek, planWeekApplied, planDay = planDay, advice = advice,
             change = planChange,
             onChangeApply = { next ->
-                CoreDietPlan.save(context, next); dietPlan = next; planChange = null
+                savePlan(next); planChange = null
                 scope.launch(Dispatchers.IO) { CoreDietPlan.dismissChange() }
                 revision++
             },
@@ -504,7 +508,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                     else -> scope.launch {
                         val next = withContext(Dispatchers.IO) { CoreDietPlan.applyAdvice(currentPlan, a) }
                         if (next != null) {
-                            CoreDietPlan.save(context, next); dietPlan = next
+                            savePlan(next)
                             advice?.let { r -> CoreDietPlan.dismissAdvice(context, r.week, a.kind) }
                             revision++
                         }
@@ -532,18 +536,18 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         true
                     }
                     if (!kept) { keepFailed = true; return@launch }
-                    CoreDietPlan.save(context, null); dietPlan = null; planResolved = null; showPlan = false
+                    savePlan(null); planResolved = null; showPlan = false
                     revision++
                 }
             },
-            onPlanChange = { CoreDietPlan.save(context, it); dietPlan = it },
+            onPlanChange = ::savePlan,
             onWeekAccept = { planWeek?.let { w ->
                 val next = currentPlan.copy(adjustmentKcal = currentPlan.adjustmentKcal + w.changeKcal, lastAdjustedDay = logicalDayNow().toString())
-                CoreDietPlan.save(context, next); dietPlan = next; planWeekApplied = true } },
+                savePlan(next); planWeekApplied = true } },
             onWeekDecline = { planWeek?.let { w ->
                 val back = if (planWeekApplied) currentPlan.adjustmentKcal - w.changeKcal else currentPlan.adjustmentKcal
                 val next = currentPlan.copy(adjustmentKcal = back, lastAdjustedDay = logicalDayNow().toString())
-                CoreDietPlan.save(context, next); dietPlan = next; planWeek = null; planWeekApplied = false } })
+                savePlan(next); planWeek = null; planWeekApplied = false } })
         return
     }
     if (showNutrients && nutrients != null && dayNutrients != null) {
@@ -714,7 +718,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         dietPlan?.let { p ->
                             DietBurnModelNote(p) {
                                 val next = p.copy(burnModelNoteKcal = null)
-                                CoreDietPlan.save(context, next); dietPlan = next
+                                savePlan(next)
                             }
                         }
                         // The day's burn and drinking as two rows of one card, as iOS `FoodEnergyWaterCard` (unslop round 2026-12-19).
