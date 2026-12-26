@@ -91,7 +91,7 @@ struct ForgeFoodView: View {
                     // Once the page scrolls, the status bar gets the tabs' backdrop; at rest the picture keeps the
                     // top to itself (design critique 2026-11-28: text ran under the clock here only).
                     .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 0 } action: { underClock = $0 }
-                    // A tab hides its bar, so Food data is the row at the end of the Day view. As a second icon row
+                    // A tab hides its bar, so Food data is in the shared footer. As a second icon row
                     // here it made three header rows before the plate (design critique 2026-11-28).
                 } else {
                     ForgeDetailHeader(overline: FoodDayPicker.title(model.day), title: String(localized: "Nutrition"),
@@ -99,6 +99,9 @@ struct ForgeFoodView: View {
                 }
                 // The day's own row: arrows, the date with its calendar and a way back to today.
                 FoodDayPicker(model: model)
+                if onProfile != nil, model.loaded, model.plan == nil {
+                    DietPlanLine(model: model, open: openPlan)
+                }
                 Picker("View", selection: $section) {
                     Text("Day").tag(Part.day)
                     Text("History").tag(Part.history)
@@ -295,7 +298,9 @@ struct ForgeFoodView: View {
             FoodNutrientCard(day: model.dayNutrients, pinned: model.pinned, open: openNutrients)
                 .id(model.pinRevision)
         }
-        DietPlanLine(model: model, open: openPlan)
+        if onProfile == nil || model.plan != nil {
+            DietPlanLine(model: model, open: openPlan)
+        }
         if let badges = model.badges {
             FoodBadgesStrip(summary: badges, open: openBadges)
         }

@@ -151,9 +151,11 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
     val undo = rememberForgeUndoState()
     // The diet plan (decision 2026-11-09) outranks the base goals; its figures come from the core.
     var dietPlan by remember { mutableStateOf(CoreDietPlan.load(context)) }
+    var dietPlanLoaded by remember { mutableStateOf(false) }
     // The plan as the weight goal names its goal weight, read off the main thread (one goal weight, 2026-11-26).
     LaunchedEffect(Unit) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CoreDietPlan.loadLinked(context) }?.let { dietPlan = it }
+        dietPlanLoaded = true
     }
     var planResolved by remember { mutableStateOf<CoreDietPlan.Resolved?>(null) }
     var keepFailed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -649,6 +651,13 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         Text(dayTitle(day), style = Forge.type.overline, color = Forge.sceneInk.secondary)
                     }
                     FoodDayJump(day) { day = it }
+                    if (asTab && dietPlanLoaded && dietPlan == null) {
+                        SettingsCard(null, null) {
+                            LinkRow(stringResource(R.string.diet_plan_your_diet), null) {
+                                settingsSub = ForgeSettingsSub.DietPlanner
+                            }
+                        }
+                    }
                     ForgeSegmented(listOf(stringResource(R.string.food_view_day), stringResource(R.string.food_view_history)),
                                    if (history) 1 else 0, Modifier.fillMaxWidth()) { history = it == 1 }
                     if (history) {
@@ -675,7 +684,11 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                             FoodSectionHeader(stringResource(R.string.food_nutrients)) { showNutrients = true }
                             FoodNutrientCard(dayNutrients, pinned) { showNutrients = true }
                         }
-                        DietPlanLine(dietPlan, planResolved) { if (dietPlan == null) settingsSub = ForgeSettingsSub.DietPlanner else showPlan = true }
+                        if (!asTab || dietPlan != null) {
+                            DietPlanLine(dietPlan, planResolved) {
+                                if (dietPlan == null) settingsSub = ForgeSettingsSub.DietPlanner else showPlan = true
+                            }
+                        }
                         q?.let { FoodBadgesStrip(it) { showBadges = true } }
                         if (!invited && q?.day != null) {
                             FoodReminderInvite(onAccept = {
@@ -691,7 +704,6 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                         planDay?.let { FoodPlanDayLines(it) }
                         if (sentence.isNotEmpty()) FoodSentence(sentence)
                         q?.let { FoodNoteLine(it) { showScore = true } }
-                        // Without a plan its invitation stands in History alone.
                         if (dietPlan != null) DietPlanLine(dietPlan, planResolved) { showPlan = true }
                         dietPlan?.let { p ->
                             DietBurnModelNote(p) {
@@ -786,18 +798,15 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                     }
                     if (s.empty.isNotEmpty()) item(key = "day.empty") { FoodEmptyMealsCard(s.empty) { addTo(it) } }
                 }
-                item(key = "day.footer") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.gap)) {
-                        if (asTab) {
-                            // "All in Nutrition" at the end of the page (navigation round 2026-12-17, as iOS): energy, water and the
-                            // food data, each one tap. The food data left the header's sliders for this list.
-                            ForgeAllInFooter(AllInTab.nutrition, mapOf("foodData" to { settingsSub = ForgeSettingsSub.FoodData })) { more.push(MoreRoute.Dest(it)) }
-                        }
-                        // Room under the last row for the fixed button: its height, the gap under it and one above it, so
-                        // the favourites on a short day scroll clear of it (unslop round 2026-12-18, as iOS's inset).
-                        Spacer(Modifier.height(FOOD_ADD_BUTTON_HEIGHT + ForgeMetrics.space2 + ForgeMetrics.space3))
-                    }
+            }
+            if (asTab) item(key = "nutrition.links") {
+                ForgeAllInFooter(AllInTab.nutrition, mapOf("foodData" to { settingsSub = ForgeSettingsSub.FoodData })) {
+                    more.push(MoreRoute.Dest(it))
                 }
+            }
+            if (!history) item(key = "day.addClearance") {
+                // Keep the last row above the fixed Add button.
+                Spacer(Modifier.height(FOOD_ADD_BUTTON_HEIGHT + ForgeMetrics.space2 + ForgeMetrics.space3))
             }
         }
         if (!history) FoodAddButton(Modifier.align(Alignment.BottomCenter)) { addTo(null) }
