@@ -2035,10 +2035,8 @@ private fun downloadPack(context: android.content.Context, pack: OfferedPack): S
 @Composable
 private fun FoodGoalsCard(links: @Composable () -> Unit) {
     val context = LocalContext.current
-    // While a diet plan sets the calories and macros, these settings change nothing (`FoodGoalAuthority`), so the
-    // card says where the goal comes from instead, as iOS's `FoodDataSettingsView` does.
-    val planRaw = remember { com.noop.ui.NoopPrefs.of(context).getString(CoreDietPlan.KEY, null) }
-    if (CoreDietPlan.Plan.parse(planRaw) != null) {
+    val planSetsGoals = remember(context) { CoreDietPlan.load(context) != null }
+    if (planSetsGoals) {
         ForgeTitledCard(stringResource(R.string.food_goals), stringResource(R.string.food_goals_from_plan)) { links() }
         return
     }
