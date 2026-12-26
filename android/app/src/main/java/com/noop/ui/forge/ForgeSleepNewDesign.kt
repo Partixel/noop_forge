@@ -113,7 +113,7 @@ internal fun tomorrowWake(now: ZonedDateTime, wakeBase: Int, overrides: Map<Int,
 
 /** Tonight's bedtime for full recovery, as iOS's `tonightCard`: the planner's bedtime, the need and the alarm. */
 @Composable
-internal fun SleepTonightCard(viewModel: AppViewModel, need: Double, onOpen: () -> Unit) {
+internal fun SleepTonightCard(viewModel: AppViewModel, need: Double, onSleepSettings: () -> Unit, onAlarms: () -> Unit) {
     val context = LocalContext.current
     val colors = Forge.colors
     val planned = remember { WindDownStore.from(context).sleepNeedMinutes.toDouble() }
@@ -121,8 +121,9 @@ internal fun SleepTonightCard(viewModel: AppViewModel, need: Double, onOpen: () 
     val bed = com.noop.alarm.PlannedNight.bedtime(wake, planned.toInt())
     val clock = rememberClockFormatter()
     val alarm = rememberAlarmStatement(viewModel)
-    ForgeCard(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    ForgeCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onSleepSettings),
+            verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).background(colors.rest.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Bedtime, contentDescription = null, tint = colors.rest, modifier = Modifier.size(20.dp))
             }
@@ -149,7 +150,9 @@ internal fun SleepTonightCard(viewModel: AppViewModel, need: Double, onOpen: () 
             Spacer(Modifier.height(ForgeMetrics.space3))
             RowDivider()
             Spacer(Modifier.height(ForgeMetrics.space3))
-            NextAlarmReadout(it)
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onAlarms)) {
+                NextAlarmReadout(it)
+            }
         }
     }
 }

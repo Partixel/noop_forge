@@ -176,6 +176,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
     }
     var customizing by remember { mutableStateOf(false) }
     var napSettings by remember { mutableStateOf(false) }
+    var alarmSettings by remember { mutableStateOf(false) }
     var alarms by remember { mutableStateOf(false) }
     // The jet-lag plan (wave 2), from "All in Sleep" as on iOS.
     var jetLag by remember { mutableStateOf(false) }
@@ -236,6 +237,11 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
     if (napSettings) {
         ForgeOverlayPage(onDismiss = { napSettings = false }) {
             ForgeSettings(viewModel, onClose = { napSettings = false }, initialSub = ForgeSettingsSub.NapDetection)
+        }
+    }
+    if (alarmSettings) {
+        ForgeOverlayPage(onDismiss = { alarmSettings = false }) {
+            ForgeSettings(viewModel, onClose = { alarmSettings = false }, initialSub = ForgeSettingsSub.Alarms)
         }
     }
     if (alarms) {
@@ -396,7 +402,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
             NewDesignSleep(viewModel, night, wakeDay, zone, model?.days.orEmpty(), tiles, traits, need, ::needOf,
                            changes = changes, notificationsCard = notificationsCard, napShortcut = napShortcut,
                            latest = i == nights.lastIndex,
-                           onAlarms = { alarms = true },
+                           onSleepSettings = { alarms = true }, onAlarms = { alarmSettings = true },
                            onDebt = { debtPage = true }, bodyClock = v5?.bodyClock,
                            // An add refused for lying on top of a stored sleep offers THAT sleep. Only this
                            // level knows how the nights are paged, so it moves to the one holding the onset.
@@ -452,7 +458,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
             ForgeGoalLines(nightLines)
         }
         ForgeGoalsContextCard("sleep")
-        SleepTonightCard(viewModel, need) { alarms = true }
+        SleepTonightCard(viewModel, need, onSleepSettings = { alarms = true }, onAlarms = { alarmSettings = true })
         napShortcut()
         // The arrangeable cards in the saved order, minus the hidden ones (`SleepLayoutDefaults`).
         sections.forEach { section ->
@@ -915,7 +921,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                            changes: SleepChangeHost, notificationsCard: @Composable () -> Unit,
                            napShortcut: @Composable () -> Unit,
                            latest: Boolean = false,
-                           onAlarms: () -> Unit, onDebt: () -> Unit,
+                           onSleepSettings: () -> Unit, onAlarms: () -> Unit, onDebt: () -> Unit,
                            bodyClock: com.noop.analytics.CircadianEngine.PhaseEstimate?,
                            onShowNightAt: (Long) -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -1103,7 +1109,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                         // The title sits with its card as every section title on the page does, not a section gap above it.
                         Column(verticalArrangement = Arrangement.spacedBy(ForgeMetrics.space2)) {
                             SleepSectionTitle(stringResource(R.string.forge_sl_tonight))
-                            SleepTonightCard(viewModel, need, onAlarms)
+                            SleepTonightCard(viewModel, need, onSleepSettings, onAlarms)
                             // Tomorrow's Charge where the evening decision is made, as on iOS (evening only, as a range).
                             SleepTomorrowChargeCard(days, need)
                         }

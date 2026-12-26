@@ -390,10 +390,10 @@ struct ForgeSleepView: View {
     private var tonightCard: some View {
         let now = Date()
         let bed = ForgeToday.plannedBedtime(now: now)
-        return NavigationLink {
-            ForgeSleepSettingsView()
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
+            NavigationLink {
+                ForgeSleepSettingsView()
+            } label: {
                 HStack(alignment: .center, spacing: 12) {
                     Image(systemName: "moon.fill")
                         .font(.system(.body, weight: .semibold))
@@ -411,10 +411,16 @@ struct ForgeSleepView: View {
                             .foregroundStyle(ForgeColor.restInk)
                     }
                 }
-                Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
-                Text("Need \(ForgeTodayView.hoursMinutes(need)) h")
-                    .font(.system(.subheadline)).foregroundStyle(ForgeColor.secondary)
-                Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(LiquidPressStyle())
+            Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
+            Text("Need \(ForgeTodayView.hoursMinutes(need)) h")
+                .font(.system(.subheadline)).foregroundStyle(ForgeColor.secondary)
+            Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
+            NavigationLink {
+                SmartAlarmView()
+            } label: {
                 NextAlarmMoment { fire, now in
                     if let fire {
                         Text("Next alarm \(NextStrapAlarm.shortLabel(for: fire, now: now))")
@@ -424,10 +430,12 @@ struct ForgeSleepView: View {
                 }
                 .font(.system(.body, weight: .semibold))
                 .foregroundStyle(ForgeColor.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .forgeCard(radius: ForgeRadius.card, padding: 16)
+            .buttonStyle(LiquidPressStyle())
         }
-        .buttonStyle(LiquidPressStyle())
+        .forgeCard(radius: ForgeRadius.card, padding: 16)
     }
 
     /// "Sat to Sun": the two weekdays the night spans.
