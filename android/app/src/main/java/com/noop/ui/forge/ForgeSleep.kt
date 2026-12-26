@@ -289,10 +289,13 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
             SleepArrival.finishWindDown()
         }
     }
-    val napShortcut: @Composable () -> Unit = {
+    val sleepSettingsShortcuts: @Composable () -> Unit = {
         SettingsCard(null, null) {
             LinkRow(stringResource(R.string.l10n_automations_screen_nap_detection_ca2dedf5), null,
                     trailingIcon = Icons.Rounded.OpenInNew) { alarms = true }
+            RowDivider()
+            LinkRow(stringResource(R.string.forge_sl_smart_alarm), null,
+                    trailingIcon = Icons.Rounded.OpenInNew) { alarmSettings = true }
         }
     }
     val notificationsCard: @Composable () -> Unit = {
@@ -396,7 +399,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         }
         if (ForgeDesign.preview) {
             NewDesignSleep(viewModel, night, wakeDay, zone, model?.days.orEmpty(), tiles, traits, need, ::needOf,
-                           changes = changes, notificationsCard = notificationsCard, napShortcut = napShortcut,
+                           changes = changes, notificationsCard = notificationsCard, sleepSettingsShortcuts = sleepSettingsShortcuts,
                            latest = i == nights.lastIndex,
                            onSleepSettings = { alarms = true }, onAlarms = { alarmSettings = true },
                            onDebt = { debtPage = true }, bodyClock = v5?.bodyClock,
@@ -455,7 +458,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         }
         ForgeGoalsContextCard("sleep")
         SleepTonightCard(viewModel, need, onSleepSettings = { alarms = true }, onAlarms = { alarmSettings = true })
-        napShortcut()
+        sleepSettingsShortcuts()
         // The arrangeable cards in the saved order, minus the hidden ones (`SleepLayoutDefaults`).
         sections.forEach { section ->
             when (section) {
@@ -915,7 +918,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                            wakeDay: java.time.LocalDate?, zone: ZoneId, days: List<com.noop.data.DailyMetric>,
                            tiles: com.noop.ui.SleepModel?, traits: com.noop.analytics.RestTraitLookup, need: Double, needOf: (String) -> Double,
                            changes: SleepChangeHost, notificationsCard: @Composable () -> Unit,
-                           napShortcut: @Composable () -> Unit,
+                           sleepSettingsShortcuts: @Composable () -> Unit,
                            latest: Boolean = false,
                            onSleepSettings: () -> Unit, onAlarms: () -> Unit, onDebt: () -> Unit,
                            bodyClock: com.noop.analytics.CircadianEngine.PhaseEstimate?,
@@ -1052,7 +1055,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
         }
         if (arrange.loaded && "tonight" !in shown) {
             notificationsCard()
-            napShortcut()
+            sleepSettingsShortcuts()
         }
         shown.forEach { section ->
             val anchor = when (section) {
@@ -1110,7 +1113,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                             SleepTomorrowChargeCard(days, need)
                         }
                         SleepDebtLedger(onDebt)
-                        napShortcut()
+                        sleepSettingsShortcuts()
                         ForgeSleepMarkCard(viewModel)
                     }
                     "history" -> {

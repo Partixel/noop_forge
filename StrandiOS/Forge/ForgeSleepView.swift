@@ -169,7 +169,7 @@ struct ForgeSleepView: View {
                                              title: String(localized: "Sleep"), plainMark: true)
                                 }
                                 .buttonStyle(.plain)
-                                napSettingsShortcut
+                                sleepSettingsShortcuts
                             }
                             ForgeArrangeHint()
                             ForgeArrangeFoot(store: layoutStore)
@@ -826,10 +826,9 @@ struct ForgeSleepView: View {
         return String(localized: "Reminder at \(at.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale)))")
     }
 
-    @ViewBuilder
-    private var napSettingsShortcut: some View {
-        if !repo.activeDeviceIsAppleWatch {
-            SettingsList {
+    private var sleepSettingsShortcuts: some View {
+        SettingsList {
+            if !repo.activeDeviceIsAppleWatch {
                 NavigationLink {
                     ForgeSleepSettingsView()
                 } label: {
@@ -837,6 +836,12 @@ struct ForgeSleepView: View {
                 }
                 .buttonStyle(.plain)
             }
+            NavigationLink {
+                SmartAlarmView()
+            } label: {
+                AboutRowLabel(symbol: "alarm", topic: .sleep, title: Text("Smart alarm"), trailing: .external)
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -875,7 +880,7 @@ struct ForgeSleepView: View {
                 }
             }
             .buttonStyle(.plain)
-            napSettingsShortcut
+            sleepSettingsShortcuts
             SleepMarkCard()
         }
     }
