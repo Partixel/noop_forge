@@ -44,6 +44,9 @@ fun ForgeRoot(viewModel: AppViewModel) {
     // Settings and pairing open over the tabs in the same window (`ForgeOverlayHost`).
     var moreOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var settingsOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var settingsTab by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<ForgeTab?>(null)
+    }
     // The coach sheet (owner, 2026-11-21): the new design's coach lives in each page's header, not in a tab.
     var coachOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     // The page a tapped notification opened over the tabs (`NotificationOpen`): one of More's pages, or "cycle",
@@ -68,7 +71,6 @@ fun ForgeRoot(viewModel: AppViewModel) {
     ForgeOverlayHost {
         androidx.compose.runtime.CompositionLocalProvider(
             LocalForgeOpenMore provides (if (ForgeDesign.preview) ({ moreOpen = true }) else null),
-            LocalForgeOpenSettings provides (if (ForgeDesign.preview) ({ settingsOpen = true }) else null),
             LocalForgeOpenCoach provides openCoach,
             // The tabs lie under the More page while it is open.
             LocalForgeCovered provides (LocalForgeCovered.current || (moreOpen && ForgeDesign.preview))) {
@@ -169,26 +171,33 @@ fun ForgeRoot(viewModel: AppViewModel) {
                                                               while (tapped.stack.isNotEmpty()) tapped.pop() },
                                 onOpenSettings = { settingsOpen = true }, onOpenCoach = openCoach?.let { open -> { open(null) } })
             ForgeDemoStart.SelectTab()
-            when (tab) {
-                // The four tabs a connected source feeds carry the pull gesture (`ForgePullToRefresh`),
-                // wrapped here rather than inside each screen so one place decides which tabs offer it
-                // and no screen can quietly stop offering it.
-                ForgeTab.Today -> ForgePullToRefresh(viewModel) { ForgeTodayScreen(padding, width, viewModel) }
-                ForgeTab.Trends -> ForgeTrendsScreen(padding, width, viewModel)
-                ForgeTab.Health -> ForgePullToRefresh(viewModel) { ForgeHealthTab(padding, width, viewModel) }
-                ForgeTab.Training -> ForgePullToRefresh(viewModel) { ForgeTrainingScreen(padding, viewModel) }
-                ForgeTab.Sleep -> ForgePullToRefresh(viewModel) { ForgeSleepScreen(padding, width, viewModel) }
-                ForgeTab.More -> ForgeMoreScreen(padding, viewModel)
-                // The food log in its own tab (owner, 2026-11-21); leaving it returns to Today, as the coach's tab.
-                ForgeTab.Nutrition -> {
-                    val select = LocalForgeTabSelect.current
-                    androidx.activity.compose.BackHandler { select(ForgeTab.Today) }
-                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(padding)) {
-                        ForgeFoodPage(onBack = { select(ForgeTab.Today) }, asTab = true, viewModel = viewModel)
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalForgeOpenSettings provides (if (ForgeDesign.preview) ({
+                    settingsTab = tab
+                    settingsOpen = true
+                }) else null),
+            ) {
+                when (tab) {
+                    // The four tabs a connected source feeds carry the pull gesture (`ForgePullToRefresh`),
+                    // wrapped here rather than inside each screen so one place decides which tabs offer it
+                    // and no screen can quietly stop offering it.
+                    ForgeTab.Today -> ForgePullToRefresh(viewModel) { ForgeTodayScreen(padding, width, viewModel) }
+                    ForgeTab.Trends -> ForgeTrendsScreen(padding, width, viewModel)
+                    ForgeTab.Health -> ForgePullToRefresh(viewModel) { ForgeHealthTab(padding, width, viewModel) }
+                    ForgeTab.Training -> ForgePullToRefresh(viewModel) { ForgeTrainingScreen(padding, viewModel) }
+                    ForgeTab.Sleep -> ForgePullToRefresh(viewModel) { ForgeSleepScreen(padding, width, viewModel) }
+                    ForgeTab.More -> ForgeMoreScreen(padding, viewModel)
+                    // The food log in its own tab (owner, 2026-11-21); leaving it returns to Today, as the coach's tab.
+                    ForgeTab.Nutrition -> {
+                        val select = LocalForgeTabSelect.current
+                        androidx.activity.compose.BackHandler { select(ForgeTab.Today) }
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(padding)) {
+                            ForgeFoodPage(onBack = { select(ForgeTab.Today) }, asTab = true, viewModel = viewModel)
+                        }
                     }
+                    // No bar shows the coach as a tab any more (owner, 2026-11-21); selecting it opens the coach sheet.
+                    ForgeTab.Coach -> Unit
                 }
-                // No bar shows the coach as a tab any more (owner, 2026-11-21); selecting it opens the coach sheet.
-                ForgeTab.Coach -> Unit
             }
         }
         }
@@ -202,7 +211,7 @@ fun ForgeRoot(viewModel: AppViewModel) {
             askedTab = t
         }) {
         // Debug builds only: the start route a screenshot comparison asks for (`ForgeDemoStart`).
-        ForgeDemoStart.Host(viewModel, onOpenSettings = { settingsOpen = true })
+        ForgeDemoStart.Host(viewModel, onOpenSettings = { settingsTab = null; settingsOpen = true })
         androidx.compose.animation.AnimatedVisibility(moreOpen && ForgeDesign.preview,
             enter = androidx.compose.animation.slideInHorizontally { it } + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.slideOutHorizontally { it } + androidx.compose.animation.fadeOut()) {
@@ -210,7 +219,7 @@ fun ForgeRoot(viewModel: AppViewModel) {
         }
         // The profile photo opens the You page, as on iOS; Settings is its quiet row at the foot.
         if (settingsOpen && ForgeDesign.preview) {
-            ForgeYouPage(viewModel, onClose = { settingsOpen = false },
+            ForgeYouPage(viewModel, settingsTab, onClose = { settingsOpen = false },
                          onSearch = { settingsOpen = false; ForgeDesign.focusSearch = true; moreOpen = true })
         }
         // In the new design the coach sits in each main page's header and opens as a sheet, as on iOS; the floating

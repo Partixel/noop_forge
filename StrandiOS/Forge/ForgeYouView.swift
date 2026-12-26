@@ -18,6 +18,7 @@ enum ForgeYouRoute: Hashable {
 /// stood here as eight coloured tiles (breathing, compare, body, what works, momentum, explore, records) moved to the
 /// "All in" list of their tab, so no screen has two homes. Every row opens a page that already exists.
 struct ForgeYouView: View {
+    var activeTab: ForgeTab? = nil
     @EnvironmentObject private var profile: ProfileStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.forgeTab) private var tab
@@ -49,6 +50,7 @@ struct ForgeYouView: View {
                 ForgeGroup {
                     row(ForgeYouRoute.settings, symbol: "gearshape", hue: MenuTopic.device.role,
                         title: String(localized: "Settings"), subtitle: nil)
+                    tabSettingsShortcut
                     ForgeRowDivider(inset: ForgeRowDivider.menuInset)
                     // The journal topic, but the Journal tile holds brown on this page; green is free.
                     row(MoreDestination.settingsPage(.help), symbol: "questionmark.circle", hue: .green,
@@ -70,6 +72,33 @@ struct ForgeYouView: View {
             .ignoresSafeArea()
         }
         .settingsHeader("You") { dismiss() }
+    }
+
+    @ViewBuilder
+    private var tabSettingsShortcut: some View {
+        switch activeTab {
+        case .training:
+            tabSettingsRow(MoreDestination.settingsPage(.training), symbol: "dumbbell",
+                           topic: .training, title: String(localized: "Training"))
+        case .sleep:
+            tabSettingsRow(ForgeSettingsRoute.sleep, symbol: "bed.double",
+                           topic: .sleep, title: String(localized: "Sleep"))
+        case .nutrition:
+            tabSettingsRow(ForgeSettingsRoute.nutrition, symbol: "fork.knife",
+                           topic: .food, title: String(localized: "Nutrition"))
+        case .today, .health, nil:
+            EmptyView()
+        }
+    }
+
+    private func tabSettingsRow<Route: Hashable>(_ route: Route, symbol: String, topic: MenuTopic,
+                                                 title: String) -> some View {
+        let tint = topic.role.color
+        let shape = RoundedRectangle(cornerRadius: ForgeRadius.inner)
+        return row(route, symbol: symbol, hue: topic.role, title: title, subtitle: nil)
+            .background(tint.opacity(ForgeOpacity.wash), in: shape)
+            .overlay(shape.strokeBorder(tint).allowsHitTesting(false))
+            .padding(.horizontal, NoopMetrics.space2)
     }
 
     /// One row: the symbol on the menu tile in its topic's colour, no colour twice on the page (menu colours,

@@ -542,7 +542,7 @@ struct RootTabView: View {
         // button; its stack is the old More stack, so every deep link into Settings still lands.
         .sheet(isPresented: $showAllFeatures) {
             NavigationStack(path: $tabPaths[4]) {
-                ForgeYouView()
+                ForgeYouView(activeTab: forgeOpenTab)
                     .navigationDestination(for: ForgeYouRoute.self) { route in
                         switch route {
                         case .settings: ForgeSettingsView(closes: false) { MoreDeviceRow(model: model) }
@@ -576,6 +576,10 @@ struct RootTabView: View {
                             ForgeDevicesSourcesView()
                         case .appleWatch:
                             ForgeWatchSettingsView()
+                        case .sleep:
+                            ForgeSleepSettingsView()
+                        case .nutrition:
+                            ForgeNutritionSettingsView()
                         }
                     }
                     // The Settings search and its results open the redesign's pages and the shared screens.

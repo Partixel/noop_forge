@@ -13,6 +13,8 @@ enum ForgeSettingsRoute: Hashable {
     case devicesSources
     /// How the watch app opens and how workouts run on it; listed only with a paired watch.
     case appleWatch
+    case sleep
+    case nutrition
 }
 
 /// The redesign's Settings (opened from the profile photo): profile and strap first, then the existing
@@ -65,15 +67,11 @@ struct ForgeSettingsView<DeviceRow: View>: View {
                 // Goals live on the "You" page since 2026-12-05; one home, not two.
                 group("Plan and coach") {
                     pageRow(.training)
-                    NavigationLink {
-                        ForgeSleepSettingsView()
-                    } label: {
+                    NavigationLink(value: ForgeSettingsRoute.sleep) {
                         SettingsLinkLabel(icon: SettingsIcon("bed.double", topic: .sleep), title: Text("Sleep"))
                     }
                     .buttonStyle(.plain)
-                    NavigationLink {
-                        ForgeNutritionSettingsView()
-                    } label: {
+                    NavigationLink(value: ForgeSettingsRoute.nutrition) {
                         SettingsLinkLabel(icon: SettingsIcon("fork.knife", topic: .food), title: Text("Nutrition"))
                     }
                     .buttonStyle(.plain)
