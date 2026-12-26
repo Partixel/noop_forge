@@ -47,6 +47,10 @@ fun ForgeRoot(viewModel: AppViewModel) {
     var settingsTab by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf<ForgeTab?>(null)
     }
+    fun openSettings(from: ForgeTab? = null) {
+        settingsTab = from
+        settingsOpen = true
+    }
     // The coach sheet (owner, 2026-11-21): the new design's coach lives in each page's header, not in a tab.
     var coachOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     // The page a tapped notification opened over the tabs (`NotificationOpen`): one of More's pages, or "cycle",
@@ -169,13 +173,10 @@ fun ForgeRoot(viewModel: AppViewModel) {
             // Every other widget's tap: its page over the tabs, or its tab (`WidgetPage`).
             ForgeWidgetPageHost(viewModel, close = { moreOpen = false; settingsOpen = false; coachOpen = false; tappedPage = null
                                                               while (tapped.stack.isNotEmpty()) tapped.pop() },
-                                onOpenSettings = { settingsOpen = true }, onOpenCoach = openCoach?.let { open -> { open(null) } })
+                                onOpenSettings = { openSettings() }, onOpenCoach = openCoach?.let { open -> { open(null) } })
             ForgeDemoStart.SelectTab()
             androidx.compose.runtime.CompositionLocalProvider(
-                LocalForgeOpenSettings provides (if (ForgeDesign.preview) ({
-                    settingsTab = tab
-                    settingsOpen = true
-                }) else null),
+                LocalForgeOpenSettings provides (if (ForgeDesign.preview) ({ openSettings(tab) }) else null),
             ) {
                 when (tab) {
                     // The four tabs a connected source feeds carry the pull gesture (`ForgePullToRefresh`),
@@ -211,7 +212,7 @@ fun ForgeRoot(viewModel: AppViewModel) {
             askedTab = t
         }) {
         // Debug builds only: the start route a screenshot comparison asks for (`ForgeDemoStart`).
-        ForgeDemoStart.Host(viewModel, onOpenSettings = { settingsTab = null; settingsOpen = true })
+        ForgeDemoStart.Host(viewModel, onOpenSettings = { openSettings() })
         androidx.compose.animation.AnimatedVisibility(moreOpen && ForgeDesign.preview,
             enter = androidx.compose.animation.slideInHorizontally { it } + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.slideOutHorizontally { it } + androidx.compose.animation.fadeOut()) {
@@ -226,7 +227,7 @@ fun ForgeRoot(viewModel: AppViewModel) {
         // button is for the shipped tabs.
         if (coachOpen && openCoach != null) ForgeCoachSheet(viewModel, onDismiss = { coachOpen = false })
         if (!ForgeDesign.preview) ForgeCoachButton(viewModel)
-        MoreOverlay(tapped, viewModel, onOpenSettings = { settingsOpen = true })
+        MoreOverlay(tapped, viewModel, onOpenSettings = { openSettings() })
         ForgeJetLagOverlay(tappedPage == "jetLag") { tappedPage = null }
         when (tappedPage) {
             "cycle" -> ForgeCycleOverlay(viewModel, onDismiss = { tappedPage = null })
