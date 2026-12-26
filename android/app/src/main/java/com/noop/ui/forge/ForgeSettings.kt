@@ -229,6 +229,7 @@ internal val HUB_GROUPS = listOf(
  */
 enum class ForgeSettingsSub(val titleRes: Int, val cards: Set<ClassicSettingsCard>? = null, val closes: Boolean = false) {
     Alarms(R.string.nav_alarms),
+    NapDetection(R.string.l10n_automations_screen_nap_detection_ca2dedf5),
     FoodData(R.string.food_data_title),
     FoodSetup(R.string.food_setup_again),
     FoodReminders(R.string.food_reminder_channel),
@@ -797,6 +798,10 @@ private fun SubScreen(sub: ForgeSettingsSub, viewModel: AppViewModel, onBack: ()
     val context = LocalContext.current
     when (sub) {
         ForgeSettingsSub.Alarms -> Hosted(stringResource(sub.titleRes), onBack) { com.noop.ui.SmartAlarmScreen(viewModel) }
+        ForgeSettingsSub.NapDetection -> SettingsColumn {
+            PageTitle(stringResource(sub.titleRes), onBack)
+            com.noop.ui.NapDetectionCard(viewModel)
+        }
         ForgeSettingsSub.FoodData -> ForgeFoodDataPage(onBack)
         ForgeSettingsSub.FoodReminders -> {
             val scroll = rememberScrollState()

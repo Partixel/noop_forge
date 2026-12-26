@@ -175,6 +175,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         })
     }
     var customizing by remember { mutableStateOf(false) }
+    var napSettings by remember { mutableStateOf(false) }
     var alarms by remember { mutableStateOf(false) }
     // The jet-lag plan (wave 2), from "All in Sleep" as on iOS.
     var jetLag by remember { mutableStateOf(false) }
@@ -232,6 +233,11 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         SleepLayoutDefaults.visible(SleepLayoutPrefs.orderRaw(context), SleepLayoutPrefs.hiddenRaw(context))
     }
     ForgeJetLagOverlay(jetLag) { jetLag = false }
+    if (napSettings) {
+        ForgeOverlayPage(onDismiss = { napSettings = false }) {
+            ForgeSettings(viewModel, onClose = { napSettings = false }, initialSub = ForgeSettingsSub.NapDetection)
+        }
+    }
     if (alarms) {
         ForgeOverlayPage(onDismiss = { alarms = false }) {
             ForgeSettings(viewModel, onClose = { alarms = false }, initialPage = ForgeSettingsPage.Sleep)
@@ -280,6 +286,11 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         if (SleepArrival.windDown) {
             alarms = true
             SleepArrival.finishWindDown()
+        }
+    }
+    val napShortcut: @Composable () -> Unit = {
+        SettingsCard(null, null) {
+            LinkRow(stringResource(R.string.l10n_automations_screen_nap_detection_ca2dedf5), null) { napSettings = true }
         }
     }
     val notificationsCard: @Composable () -> Unit = {
@@ -383,7 +394,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         }
         if (ForgeDesign.preview) {
             NewDesignSleep(viewModel, night, wakeDay, zone, model?.days.orEmpty(), tiles, traits, need, ::needOf,
-                           changes = changes, notificationsCard = notificationsCard,
+                           changes = changes, notificationsCard = notificationsCard, napShortcut = napShortcut,
                            latest = i == nights.lastIndex,
                            onAlarms = { alarms = true },
                            onDebt = { debtPage = true }, bodyClock = v5?.bodyClock,
@@ -442,6 +453,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         }
         ForgeGoalsContextCard("sleep")
         SleepTonightCard(viewModel, need) { alarms = true }
+        napShortcut()
         // The arrangeable cards in the saved order, minus the hidden ones (`SleepLayoutDefaults`).
         sections.forEach { section ->
             when (section) {
@@ -901,6 +913,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                            wakeDay: java.time.LocalDate?, zone: ZoneId, days: List<com.noop.data.DailyMetric>,
                            tiles: com.noop.ui.SleepModel?, traits: com.noop.analytics.RestTraitLookup, need: Double, needOf: (String) -> Double,
                            changes: SleepChangeHost, notificationsCard: @Composable () -> Unit,
+                           napShortcut: @Composable () -> Unit,
                            latest: Boolean = false,
                            onAlarms: () -> Unit, onDebt: () -> Unit,
                            bodyClock: com.noop.analytics.CircadianEngine.PhaseEstimate?,
@@ -1035,7 +1048,10 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                 }
             }
         }
-        if (arrange.loaded && "tonight" !in shown) notificationsCard()
+        if (arrange.loaded && "tonight" !in shown) {
+            notificationsCard()
+            napShortcut()
+        }
         shown.forEach { section ->
             val anchor = when (section) {
                 "tonight" -> Modifier.bringIntoViewRequester(tonightAnchor)
@@ -1092,6 +1108,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                             SleepTomorrowChargeCard(days, need)
                         }
                         SleepDebtLedger(onDebt)
+                        napShortcut()
                         ForgeSleepMarkCard(viewModel)
                     }
                     "history" -> {

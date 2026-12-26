@@ -169,6 +169,7 @@ struct ForgeSleepView: View {
                                              title: String(localized: "Sleep"), plainMark: true)
                                 }
                                 .buttonStyle(.plain)
+                                napSettingsShortcut
                             }
                             ForgeArrangeHint()
                             ForgeArrangeFoot(store: layoutStore)
@@ -818,6 +819,21 @@ struct ForgeSleepView: View {
     }
 
     /// Tonight as one block: when to go to bed, the balance behind it, the alarm and the night's marks.
+    @ViewBuilder
+    private var napSettingsShortcut: some View {
+        if !repo.activeDeviceIsAppleWatch {
+            NavigationLink {
+                ScreenScaffold(title: "Nap check") {
+                    AutomationsView(scope: .naps)
+                }
+            } label: {
+                ForgeRow(systemImage: "powersleep", tint: ForgeColor.rest,
+                         title: String(localized: "Nap check"), plainMark: true)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private var tonight: some View {
         VStack(alignment: .leading, spacing: 14) {
             ForgeSectionTitle(title: "Tonight")
@@ -852,6 +868,7 @@ struct ForgeSleepView: View {
                 }
             }
             .buttonStyle(.plain)
+            napSettingsShortcut
             SleepMarkCard()
         }
     }
