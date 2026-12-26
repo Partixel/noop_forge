@@ -336178,60 +336178,60 @@
         }
       }
     },
-    "Anything you leave out?" : {
+    "Any dietary preferences?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lässt du etwas weg?"
+            "value" : "Hast du bestimmte Ernährungspräferenzen?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Dejas algo fuera?"
+            "value" : "¿Tienes alguna preferencia alimentaria?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu évites quelque chose ?"
+            "value" : "As-tu des préférences alimentaires ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C'è qualcosa che eviti?"
+            "value" : "Hai preferenze alimentari?"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Czegoś nie jesz?"
+            "value" : "Masz jakieś preferencje żywieniowe?"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Há algo que deixes de fora?"
+            "value" : "Tens alguma preferência alimentar?"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Что-то не ешь?"
+            "value" : "Есть ли у тебя предпочтения в питании?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有什么不吃的吗？"
+            "value" : "有什么饮食偏好吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有什麼不吃的嗎？"
+            "value" : "有什麼飲食偏好嗎？"
           }
         }
       }

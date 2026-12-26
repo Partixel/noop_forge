@@ -5307,7 +5307,7 @@
     <string name="diet_why_fasting52">Zwei Tage pro Woche mit etwa einem Viertel deines üblichen Essens, fünf normale Tage.</string>
     <string name="diet_why_alternate_day">Jeden zweiten Tag etwa ein Viertel deines üblichen Essens.</string>
     <string name="diet_why_alternate_day_full">Jeden zweiten Tag ohne Essen. Nur mit ärztlichem Okay, nicht bei Diabetes oder Essstörungen.</string>
-    <string name="diet_q_addon">Lässt du etwas weg?</string>
+    <string name="diet_q_addon">Hast du bestimmte Ernährungspräferenzen?</string>
     <string name="diet_addon_none">Alles</string>
     <string name="diet_addon_pescatarian">Pescetarisch</string>
     <string name="diet_addon_vegetarian">Vegetarisch</string>

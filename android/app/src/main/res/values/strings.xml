@@ -5395,7 +5395,7 @@
     <string name="diet_why_fasting52">Two days a week at about a quarter of your usual food, five ordinary days.</string>
     <string name="diet_why_alternate_day">Every other day at about a quarter of your usual food.</string>
     <string name="diet_why_alternate_day_full">Every other day without food. Only with a doctor\'s okay, not for people with diabetes or an eating disorder.</string>
-    <string name="diet_q_addon">Anything you leave out?</string>
+    <string name="diet_q_addon">Any dietary preferences?</string>
     <string name="diet_addon_none">Everything</string>
     <string name="diet_addon_pescatarian">Pescatarian</string>
     <string name="diet_addon_vegetarian">Vegetarian</string>

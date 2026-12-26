@@ -5246,7 +5246,7 @@
     <string name="diet_why_fasting52">每周两天只吃平常约四分之一的量，其余五天正常。</string>
     <string name="diet_why_alternate_day">每隔一天只吃平常约四分之一的量。</string>
     <string name="diet_why_alternate_day_full">隔天不进食。仅在医生同意下进行，不适合糖尿病或进食障碍人群。</string>
-    <string name="diet_q_addon">有什么不吃的吗？</string>
+    <string name="diet_q_addon">有什么饮食偏好吗？</string>
     <string name="diet_addon_none">全部</string>
     <string name="diet_addon_pescatarian">鱼素</string>
     <string name="diet_addon_vegetarian">素食</string>

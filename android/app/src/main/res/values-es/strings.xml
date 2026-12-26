@@ -5326,7 +5326,7 @@
     <string name="diet_why_fasting52">Dos días a la semana con un cuarto de lo que comes normalmente, cinco días normales.</string>
     <string name="diet_why_alternate_day">Un día sí y otro no, más o menos un cuarto de lo que comes normalmente.</string>
     <string name="diet_why_alternate_day_full">Un día sí y otro no sin comer. Solo con el visto bueno de un médico, no para personas con diabetes o un trastorno alimentario.</string>
-    <string name="diet_q_addon">¿Dejas algo fuera?</string>
+    <string name="diet_q_addon">¿Tienes alguna preferencia alimentaria?</string>
     <string name="diet_addon_none">Todo</string>
     <string name="diet_addon_pescatarian">Pescetariana</string>
     <string name="diet_addon_vegetarian">Vegetariana</string>

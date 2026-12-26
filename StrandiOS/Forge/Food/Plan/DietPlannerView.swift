@@ -297,7 +297,7 @@ struct DietPlannerView: View {
 
     private var addonStep: some View {
         VStack(alignment: .leading, spacing: 12) {
-            title("Anything you leave out?")
+            title("Any dietary preferences?")
             ForEach([DietAddon?.none] + DietAddon.allCases.map { Optional($0) }, id: \.self) { a in
                 let blocked = a.map { !$0.fits(draft.form) } ?? false
                 DietChoiceCard(image: DietArt.addon(a), title: DietText.addon(a),

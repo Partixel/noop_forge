@@ -5330,7 +5330,7 @@
     <string name="diet_why_fasting52">Два дня в неделю около четверти обычной еды, пять обычных дней.</string>
     <string name="diet_why_alternate_day">Через день около четверти обычной еды.</string>
     <string name="diet_why_alternate_day_full">Через день без еды. Только с одобрения врача, не для людей с диабетом или расстройством пищевого поведения.</string>
-    <string name="diet_q_addon">Что-то не ешь?</string>
+    <string name="diet_q_addon">Есть ли у тебя предпочтения в питании?</string>
     <string name="diet_addon_none">Всё</string>
     <string name="diet_addon_pescatarian">Пескетарианство</string>
     <string name="diet_addon_vegetarian">Вегетарианство</string>

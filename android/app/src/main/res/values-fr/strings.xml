@@ -5325,7 +5325,7 @@
     <string name="diet_why_fasting52">Deux jours par semaine à environ un quart de ce que tu manges d\'habitude, cinq jours ordinaires.</string>
     <string name="diet_why_alternate_day">Un jour sur deux, environ un quart de ce que tu manges d\'habitude.</string>
     <string name="diet_why_alternate_day_full">Un jour sur deux sans manger. Seulement avec l\'accord d\'un médecin, pas pour les personnes diabétiques ou ayant un trouble alimentaire.</string>
-    <string name="diet_q_addon">Tu évites quelque chose ?</string>
+    <string name="diet_q_addon">As-tu des préférences alimentaires ?</string>
     <string name="diet_addon_none">Tout</string>
     <string name="diet_addon_pescatarian">Pescétarien</string>
     <string name="diet_addon_vegetarian">Végétarien</string>

@@ -5336,7 +5336,7 @@
     <string name="diet_why_fasting52">Dwa dni w tygodniu około ćwierć zwykłego jedzenia, pięć zwykłych dni.</string>
     <string name="diet_why_alternate_day">Co drugi dzień około ćwierć zwykłego jedzenia.</string>
     <string name="diet_why_alternate_day_full">Co drugi dzień bez jedzenia. Tylko za zgodą lekarza, nie dla osób z cukrzycą lub zaburzeniami odżywiania.</string>
-    <string name="diet_q_addon">Czegoś nie jesz?</string>
+    <string name="diet_q_addon">Masz jakieś preferencje żywieniowe?</string>
     <string name="diet_addon_none">Wszystko</string>
     <string name="diet_addon_pescatarian">Peskatarianizm</string>
     <string name="diet_addon_vegetarian">Wegetariańska</string>
