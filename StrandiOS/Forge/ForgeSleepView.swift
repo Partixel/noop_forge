@@ -85,10 +85,15 @@ struct ForgeSleepView: View {
                     ForgeLargeHeader(title: "Sleep", onProfile: onProfile) {
                         ForgeTabActions(tab: .sleep, page: .sleep, day: wakeKey)
                     }.id("forge-sleep-top")
-                    if !repo.activeDeviceIsAppleWatch, !NapReviewStore.pending(data: pendingNapData).isEmpty {
-                        AutomationsView(scope: .pendingNaps)
-                    }
                     VStack(alignment: .leading, spacing: 14) {
+                        let now = Date()
+                        let isLastNight = night.map { Repository.isLastNight(endTs: $0.session.endTs, now: now) } ?? false
+                        if let night {
+                            nightNavigator(night, isLastNight: isLastNight, now: now)
+                        }
+                        if !repo.activeDeviceIsAppleWatch, !NapReviewStore.pending(data: pendingNapData).isEmpty {
+                            AutomationsView(scope: .pendingNaps)
+                        }
                         // The page as one story (owner, 2026-11-28): last night, the night in detail, tonight, the
                         // weeks. The coach is the header's button; a second one under the tiles said the same.
                         // It leads with the night in words (time asleep against the need, Rest beside it). While
@@ -96,9 +101,6 @@ struct ForgeSleepView: View {
                         // night found, decided by the shared `SleepFreshness` as on Android and the classic page)
                         // the head says so on its first line and keeps the night it has.
                         if let model, let night {
-                            let now = Date()
-                            let isLastNight = Repository.isLastNight(endTs: night.session.endTs, now: now)
-                            nightNavigator(night, isLastNight: isLastNight, now: now)
                             ForgeSleepHead(night: night,
                                            overline: isLastNight ? String(localized: "Asleep last night") : String(localized: "Sleep duration"),
                                            rest: restValue(), gap: ForgeNightNeed.gap(night, repo: repo),

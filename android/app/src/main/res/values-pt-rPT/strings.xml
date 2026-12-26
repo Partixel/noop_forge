@@ -9384,4 +9384,6 @@ Traçar cada série como variação face à sua própria primeira medição colo
     <string name="forge_log_generic_kind">Treino</string>
     <string name="sleep_settings_detail">Alarme, lembrete para descontrair e deteção de sestas</string>
     <string name="nutrition_settings_detail">Dados dos alimentos, planeamento da dieta e energia</string>
+    <string name="sleep_next_phone_alarm">Próximo alarme</string>
+    <string name="sleep_no_next_alarm">Sem alarmes agendados</string>
 </resources>

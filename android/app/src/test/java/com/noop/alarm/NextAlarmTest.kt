@@ -35,4 +35,14 @@ class NextAlarmTest {
         assertTrue(NextAlarm.isSoon(NextAlarm.Fire(now + 23 * hour, false), now))
         assertFalse(NextAlarm.isSoon(NextAlarm.Fire(now + 60 * hour, false), now))
     }
+    @Test fun choosesPhoneWhenItsWindowCanRingBeforeTheStrap() {
+        val deadline = now + 8 * hour
+        val start = now + 7 * hour
+        val strap = (now + 7 * hour + 30 * 60_000) / 1000
+
+        assertEquals(NextAlarm.Fire(deadline, true, start),
+                     NextAlarm.resolve(now, deadline, strap, liveStream = true, phoneWindowStartMs = start))
+        assertEquals(NextAlarm.Fire(strap * 1000, false),
+                     NextAlarm.resolve(now, deadline, strap, liveStream = false, phoneWindowStartMs = start))
+    }
 }

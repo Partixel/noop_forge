@@ -96,6 +96,15 @@ object CoreDietPlan {
     /** The stored plan as saved. A plain prefs read, safe on the main thread; the core's calls link it to the goal. */
     fun load(context: Context): Plan? = Plan.parse(NoopPrefs.of(context).getString(KEY, null))
 
+    internal fun observeSavedPlan(context: Context, onChange: (Plan?) -> Unit): () -> Unit {
+        val prefs = NoopPrefs.of(context)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY || key == null) onChange(load(context))
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     /**
      * The stored plan read through the weight goal: its target is the plan's goal weight (one goal weight,
      * 2026-11-26). Blocking (it asks the core); call off the main thread.

@@ -9314,4 +9314,6 @@ Jede Reihe als Veränderung gegenüber ihrer eigenen ersten Messung zu zeichnen 
     <string name="forge_log_generic_kind">Training</string>
     <string name="sleep_settings_detail">Wecker, Erinnerung zum Abschalten und Nickerchenerkennung</string>
     <string name="nutrition_settings_detail">Lebensmitteldaten, Ernährungsplanung und Energie</string>
+    <string name="sleep_next_phone_alarm">Nächster Alarm</string>
+    <string name="sleep_no_next_alarm">Kein bevorstehender Alarm</string>
 </resources>

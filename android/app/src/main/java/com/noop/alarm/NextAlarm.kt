@@ -9,7 +9,7 @@ package com.noop.alarm
  */
 object NextAlarm {
     /** The instant it rings at the latest; [lightPhase] when it may ring earlier in a light phase. */
-    data class Fire(val atMs: Long, val lightPhase: Boolean)
+    data class Fire(val atMs: Long, val lightPhase: Boolean, val windowStartMs: Long? = null)
 
     /**
      * The earlier of the two that are really set, or null when none is. [phoneDeadlineMs] is the armed deadline (null or
@@ -17,10 +17,14 @@ object NextAlarm {
      * it is off or never reaches the strap). [liveStream] is false for a watch, which sends no live heart rate to find a
      * light phase in, so its phone alarm is a plain one.
      */
-    fun resolve(nowMs: Long, phoneDeadlineMs: Long?, strapFireSec: Long?, liveStream: Boolean): Fire? {
-        val phone = phoneDeadlineMs?.takeIf { it > nowMs }?.let { Fire(it, lightPhase = liveStream) }
+    fun resolve(nowMs: Long, phoneDeadlineMs: Long?, strapFireSec: Long?, liveStream: Boolean,
+                phoneWindowStartMs: Long? = null): Fire? {
+        val phone = phoneDeadlineMs?.takeIf { it > nowMs }?.let { deadline ->
+            val start = phoneWindowStartMs?.takeIf { liveStream && it in 1L until deadline }
+            Fire(deadline, lightPhase = liveStream, windowStartMs = start)
+        }
         val strap = strapFireSec?.let { it * 1000L }?.takeIf { it > nowMs }?.let { Fire(it, lightPhase = false) }
-        return listOfNotNull(phone, strap).minByOrNull { it.atMs }
+        return listOfNotNull(phone, strap).minByOrNull { (it.windowStartMs ?: it.atMs).coerceAtLeast(nowMs) }
     }
 
     /** Whether it rings within a day from now, so that the time alone names it; later ones carry their weekday. */

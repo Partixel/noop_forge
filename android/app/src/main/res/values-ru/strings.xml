@@ -9464,4 +9464,6 @@ NOOP не задаёт фиксированный порог, а берёт ег
     <string name="forge_log_generic_kind">Тренировка</string>
     <string name="sleep_settings_detail">Будильник, напоминание о подготовке ко сну и обнаружение дневного сна</string>
     <string name="nutrition_settings_detail">Данные о продуктах, планирование рациона и энергия</string>
+    <string name="sleep_next_phone_alarm">Следующий будильник</string>
+    <string name="sleep_no_next_alarm">Нет предстоящих будильников</string>
 </resources>

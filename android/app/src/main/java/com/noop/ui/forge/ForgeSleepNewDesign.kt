@@ -149,7 +149,7 @@ internal fun SleepTonightCard(viewModel: AppViewModel, need: Double, onOpen: () 
             Spacer(Modifier.height(ForgeMetrics.space3))
             RowDivider()
             Spacer(Modifier.height(ForgeMetrics.space3))
-            Text(it.row, style = Forge.type.headline, color = colors.text)
+            NextAlarmReadout(it)
         }
     }
 }

@@ -9360,4 +9360,6 @@ Tracciare ogni serie come variazione rispetto alla propria prima misurazione le 
     <string name="forge_log_generic_kind">Allenamento</string>
     <string name="sleep_settings_detail">Sveglia, promemoria per rilassarti e rilevamento dei sonnellini</string>
     <string name="nutrition_settings_detail">Dati alimentari, piano alimentare ed energia</string>
+    <string name="sleep_next_phone_alarm">Prossima sveglia</string>
+    <string name="sleep_no_next_alarm">Nessuna sveglia in programma</string>
 </resources>

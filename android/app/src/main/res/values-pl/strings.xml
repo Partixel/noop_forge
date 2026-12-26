@@ -9463,4 +9463,6 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="forge_log_generic_kind">Trening</string>
     <string name="sleep_settings_detail">Alarm, przypomnienie o wyciszeniu i wykrywanie drzemek</string>
     <string name="nutrition_settings_detail">Dane żywności, planowanie diety i energia</string>
+    <string name="sleep_next_phone_alarm">Następny alarm</string>
+    <string name="sleep_no_next_alarm">Brak nadchodzących alarmów</string>
 </resources>

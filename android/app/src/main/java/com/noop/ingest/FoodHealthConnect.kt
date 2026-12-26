@@ -33,6 +33,7 @@ object FoodHealthConnect {
 
     val READ: Set<String> = setOf(HealthPermission.getReadPermission(NutritionRecord::class))
     val WRITE: Set<String> = setOf(HealthPermission.getWritePermission(NutritionRecord::class))
+    internal val NUTRITION_PERMISSIONS = READ + WRITE
 
     private fun client(context: Context): HealthConnectClient? =
         if (HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE) HealthConnectClient.getOrCreate(context) else null

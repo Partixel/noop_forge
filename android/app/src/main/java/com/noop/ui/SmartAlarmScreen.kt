@@ -664,10 +664,15 @@ private fun alarmCountdown(
     // `set` both call `Locale.setDefault`, which is why every other formatter on this screen uses it.
     val stamp = java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(next.time)
 
-    val totalMinutes = ((next.timeInMillis - nowMs) / 60_000L).toInt()
+    return alarmTimeRemaining(next.timeInMillis - nowMs) to stamp
+}
+
+@Composable
+internal fun alarmTimeRemaining(remainingMs: Long): String {
+    val totalMinutes = (remainingMs / 60_000L).toInt()
     // Under a minute there is no useful number left, and "in 0 minutes" reads like a bug.
     if (totalMinutes < 1) {
-        return stringResource(R.string.l10n_smart_alarm_screen_alarm_in_less_than_a_minute_9821dce0) to stamp
+        return stringResource(R.string.l10n_smart_alarm_screen_alarm_in_less_than_a_minute_9821dce0)
     }
     val days = totalMinutes / (24 * 60)
     val hours = (totalMinutes % (24 * 60)) / 60
@@ -679,11 +684,10 @@ private fun alarmCountdown(
         if (hours > 0) add(pluralStringResource(R.plurals.alarm_countdown_hours, hours, hours))
         if (minutes > 0) add(pluralStringResource(R.plurals.alarm_countdown_minutes, minutes, minutes))
     }
-    if (parts.isEmpty()) return null
     return uiString(
         R.string.l10n_smart_alarm_screen_alarm_in_1_s_688166e3,
         parts.joinToString(" "),
-    ) to stamp
+    )
 }
 
 @Composable

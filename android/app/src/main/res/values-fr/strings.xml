@@ -9391,4 +9391,6 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="forge_log_generic_kind">Entraînement</string>
     <string name="sleep_settings_detail">Réveil, rappel pour décompresser et détection des siestes</string>
     <string name="nutrition_settings_detail">Données alimentaires, planification des repas et énergie</string>
+    <string name="sleep_next_phone_alarm">Prochaine alarme</string>
+    <string name="sleep_no_next_alarm">Aucune alarme à venir</string>
 </resources>

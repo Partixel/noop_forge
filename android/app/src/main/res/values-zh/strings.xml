@@ -9194,4 +9194,6 @@ NOOP 不设定固定阈值，而是从你自己的序列中读取该部位连续
     <string name="forge_log_generic_kind">锻炼</string>
     <string name="sleep_settings_detail">闹钟、睡前放松提醒和小睡检测</string>
     <string name="nutrition_settings_detail">食物数据、饮食计划与能量</string>
+    <string name="sleep_next_phone_alarm">下一个闹钟</string>
+    <string name="sleep_no_next_alarm">没有即将响起的闹钟</string>
 </resources>

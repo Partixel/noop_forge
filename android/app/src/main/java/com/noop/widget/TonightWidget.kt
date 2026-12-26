@@ -130,7 +130,8 @@ object TonightWidget {
             enabled = true, follows = NoopPrefs.smartAlarmFollowsPhone(app), minutes = NoopPrefs.smartAlarmMinutes(app),
             weekdays = NoopPrefs.smartAlarmWeekdays(app), overrides = NoopPrefs.smartAlarmDayOverrides(app),
             followedPhoneSec = NoopPrefs.followedPhoneAlarmEpochSec(app), nowMs = nowMs).fireEpochSec else null
-        return NextAlarm.resolve(nowMs, deadline, strap, liveStream = !watch)
+        return NextAlarm.resolve(nowMs, deadline, strap, liveStream = !watch,
+                                 phoneWindowStartMs = phone.scheduledWindowStartMs)
     }
 
     /**

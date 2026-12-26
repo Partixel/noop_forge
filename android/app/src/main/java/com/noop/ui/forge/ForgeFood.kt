@@ -152,15 +152,29 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
     // The diet plan (decision 2026-11-09) outranks the base goals; its figures come from the core.
     var dietPlan by remember { mutableStateOf(CoreDietPlan.load(context)) }
     var dietPlanLoaded by remember { mutableStateOf(false) }
-    // The plan as the weight goal names its goal weight, read off the main thread (one goal weight, 2026-11-26).
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CoreDietPlan.loadLinked(context) }?.let { dietPlan = it }
-        dietPlanLoaded = true
-    }
     var planResolved by remember { mutableStateOf<CoreDietPlan.Resolved?>(null) }
     var keepFailed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var planWeek by remember { mutableStateOf<CoreDietPlan.Outcome?>(null) }
     var planWeekApplied by remember { mutableStateOf(false) }
+    var savedPlan by remember(context) { mutableStateOf(dietPlan) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val stop = CoreDietPlan.observeSavedPlan(context) { savedPlan = it }
+        savedPlan = CoreDietPlan.load(context)
+        onDispose { stop() }
+    }
+    LaunchedEffect(savedPlan) {
+        if (savedPlan != dietPlan) {
+            dietPlan = savedPlan
+            planWeek = null
+            planWeekApplied = false
+        }
+    }
+    LaunchedEffect(context) {
+        val initial = savedPlan
+        val linked = withContext(Dispatchers.IO) { CoreDietPlan.loadLinked(context) }
+        if (CoreDietPlan.load(context) == initial && dietPlan == initial) dietPlan = linked
+        dietPlanLoaded = true
+    }
     var planInputs by remember { mutableStateOf<Pair<Double?, Double?>>(null to null) }
     // The energy plan, held rather than asked for twice: it reads a month of day summaries and a balance
     // estimate over half a year, and the goal below needs the same one the burn figures came from.
@@ -448,11 +462,6 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
     if (settingsSub != null) {
         ForgeSettings(viewModel, initialSub = settingsSub, onClose = {
                 settingsSub = null
-                val updated = CoreDietPlan.load(context)
-                if (updated != dietPlan) {
-                    dietPlan = updated
-                    planWeek = null
-                }
                 reload()
             })
         return
@@ -1941,20 +1950,23 @@ private fun FoodHealthConnectCard(prefs: FoodDataPrefs) {
     var writeHealth by remember { mutableStateOf(prefs.writeHealth) }
     var granted by remember { mutableStateOf<Set<String>?>(null) }
     var available by remember { mutableStateOf(false) }
+    var requesting by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     androidx.lifecycle.compose.LifecycleResumeEffect(context) {
         available = androidx.health.connect.client.HealthConnectClient.getSdkStatus(context) ==
             androidx.health.connect.client.HealthConnectClient.SDK_AVAILABLE
         val refresh = scope.launch {
-            granted = withContext(Dispatchers.IO) { FoodHealthConnect.granted(context) }
+            granted = if (available) withContext(Dispatchers.IO) { FoodHealthConnect.granted(context) } else emptySet()
         }
         onPauseOrDispose { refresh.cancel() }
     }
     val permissions = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.health.connect.client.PermissionController.createRequestPermissionResultContract()
     ) { result ->
-        granted = granted.orEmpty() + result
-        writeHealth = granted.orEmpty().containsAll(FoodHealthConnect.WRITE)
+        val updated = granted.orEmpty() + result
+        granted = updated
+        writeHealth = updated.containsAll(FoodHealthConnect.WRITE)
         prefs.writeHealth = writeHealth
+        requesting = false
     }
     ForgeTitledCard(
         stringResource(R.string.food_health_connect),
@@ -1967,10 +1979,12 @@ private fun FoodHealthConnectCard(prefs: FoodDataPrefs) {
             val current = granted.orEmpty()
             Switch(
                 checked = writeHealth && current.containsAll(FoodHealthConnect.WRITE),
-                enabled = available && granted != null,
+                enabled = available && granted != null && !requesting,
                 onCheckedChange = { enabled ->
-                    val missing = (FoodHealthConnect.READ + FoodHealthConnect.WRITE) - current
-                    if (enabled && missing.isNotEmpty()) {
+                    if (requesting) return@Switch
+                    val missing = if (enabled) FoodHealthConnect.NUTRITION_PERMISSIONS - current else emptySet()
+                    if (missing.isNotEmpty()) {
+                        requesting = true
                         permissions.launch(missing)
                     } else {
                         writeHealth = enabled
