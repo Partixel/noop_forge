@@ -221,6 +221,24 @@
       "android": {"status": "opens", "launch": "route:page-training"}
     },
     {
+      "id": "page-sleep",
+      "title": "Sleep settings",
+      "group": "settings",
+      "tier": "core",
+      "scrolls": true,
+      "ios": {"status": "opens", "launch": "route:page-sleep"},
+      "android": {"status": "opens", "launch": "route:page-sleep"}
+    },
+    {
+      "id": "page-nutrition",
+      "title": "Nutrition settings",
+      "group": "settings",
+      "tier": "core",
+      "scrolls": true,
+      "ios": {"status": "opens", "launch": "route:page-nutrition"},
+      "android": {"status": "opens", "launch": "route:page-nutrition"}
+    },
+    {
       "id": "page-todaytrends",
       "title": "Today & Trends",
       "group": "settings",
