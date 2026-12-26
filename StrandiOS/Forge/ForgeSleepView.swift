@@ -390,7 +390,9 @@ struct ForgeSleepView: View {
     private var tonightCard: some View {
         let now = Date()
         let bed = ForgeToday.plannedBedtime(now: now)
-        return NavigationLink(value: MoreDestination.alarms) {
+        return NavigationLink {
+            ForgeSleepSettingsView()
+        } label: {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 12) {
                     Image(systemName: "moon.fill")
@@ -410,9 +412,17 @@ struct ForgeSleepView: View {
                     }
                 }
                 Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
-                NextAlarmStatement { alarm in
-                    Text("Need **\(ForgeTodayView.hoursMinutes(need)) h** · \(alarm)")
-                        .font(.system(.subheadline)).foregroundStyle(ForgeColor.secondary)
+                Text("Need \(ForgeTodayView.hoursMinutes(need)) h")
+                    .font(.system(.subheadline)).foregroundStyle(ForgeColor.secondary)
+                Rectangle().fill(ForgeColor.separator).frame(height: 0.5)
+                NextAlarmMoment { fire, now in
+                    if let fire {
+                        Text("Next alarm \(NextStrapAlarm.shortLabel(for: fire, now: now))")
+                            .font(.headline).foregroundStyle(ForgeColor.text)
+                    } else {
+                        Text("No alarm set")
+                            .font(.headline).foregroundStyle(ForgeColor.text)
+                    }
                 }
             }
             .forgeCard(radius: ForgeRadius.card, padding: 16)
@@ -835,16 +845,6 @@ struct ForgeSleepView: View {
                 .accessibilityHint(Text("Opens your sleep debt over time"))
             }
             ForgeGroup {
-                NavigationLink {
-                    ForgeSleepSettingsView()
-                } label: {
-                    // The strap buzzes at the set time and looks for no light phase, so the row promises none.
-                    NextAlarmStatement { alarm in
-                        ForgeRow(systemImage: "alarm.fill", tint: ForgeColor.rest, title: String(localized: "Alarms"),
-                                 subtitle: alarm, plainMark: true)
-                    }
-                }
-                ForgeRowDivider(inset: 56)
                 NavigationLink {
                     ForgeSleepSettingsView()
                 } label: {

@@ -441,7 +441,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
             ForgeGoalLines(nightLines)
         }
         ForgeGoalsContextCard("sleep")
-        notificationsCard()
+        SleepTonightCard(viewModel, need) { alarms = true }
         // The arrangeable cards in the saved order, minus the hidden ones (`SleepLayoutDefaults`).
         sections.forEach { section ->
             when (section) {
@@ -1092,7 +1092,6 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                             SleepTomorrowChargeCard(days, need)
                         }
                         SleepDebtLedger(onDebt)
-                        notificationsCard()
                         ForgeSleepMarkCard(viewModel)
                     }
                     "history" -> {

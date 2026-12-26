@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.sp
 import com.noop.R
 import com.noop.alarm.WindDownStore
 import com.noop.core.CoreRead
-import com.noop.core.StudioText
 import com.noop.data.DailyMetric
 import com.noop.ui.AppViewModel
 import java.time.Instant
@@ -137,16 +136,20 @@ internal fun SleepTonightCard(viewModel: AppViewModel, need: Double, onOpen: () 
                  color = colors.rest, maxLines = 1)
         }
         Spacer(Modifier.height(ForgeMetrics.space3))
-        Box(Modifier.fillMaxWidth().height(ForgeMetrics.hairline).background(colors.divider))
+        RowDivider()
         Spacer(Modifier.height(ForgeMetrics.space3))
-        // The alarm that will ring, or that none is set: never the planned wake time the bedtime counts back from.
-        // One catalogue text with iOS, whose stars set the figure bold there.
-        Text(alarm?.let { StudioText.t("Need **%@ h** · %@", TodayTimeline.hoursMinutes(need), it.line).replace("**", "") } ?: " ",
+        Text(stringResource(R.string.forge_sl_need, TodayTimeline.hoursMinutes(need)),
              style = Forge.type.subhead, color = colors.textSecondary)
         // The bedtime counts back from the setting in Alarms, so say so when the two needs part.
         if (abs(need - planned) >= 15) {
             Text(stringResource(R.string.forge_sl_bed_counts, TodayTimeline.hoursMinutes(planned)),
                  style = Forge.type.caption, color = colors.textSecondary, modifier = Modifier.padding(top = ForgeMetrics.space1))
+        }
+        alarm?.let {
+            Spacer(Modifier.height(ForgeMetrics.space3))
+            RowDivider()
+            Spacer(Modifier.height(ForgeMetrics.space3))
+            Text(it.row, style = Forge.type.headline, color = colors.text)
         }
     }
 }
