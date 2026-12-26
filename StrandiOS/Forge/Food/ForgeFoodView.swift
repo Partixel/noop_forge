@@ -54,7 +54,6 @@ struct ForgeFoodView: View {
     @State private var showSettings = false
     /// The first-visit setup (owner, 2026-11-09), shown while `FoodProductDataPrefs.setupNeeded`.
     @State private var showSetup = false
-    @State private var setupAfterSettings = false
     /// The one page pushed from Food. A single destination: two `isPresented` destinations on one view let
     /// SwiftUI open the wrong page (a tap on the score opened the nutrients).
     @State private var subpage: Subpage?
@@ -173,7 +172,7 @@ struct ForgeFoodView: View {
         .onChange(of: inboxRevision, initial: true) { _, _ in openNextInbox() }
         .sheet(item: $addSlot) { FoodAddSheet(model: model, slot: $0).environmentObject(repo) }
         .sheet(isPresented: $showSettings, onDismiss: settingsClosed) {
-            FoodDataSettingsView(openSetup: askSetup).environmentObject(repo)
+            NavigationStack { ForgeNutritionSettingsView(model: model) }
         }
         .sheet(isPresented: $showSetup, onDismiss: setupClosed) { FoodSetupSheet() }
         .sheet(item: $editing) { FoodEntrySheet(entry: $0, model: model).environmentObject(repo) }
@@ -387,13 +386,8 @@ struct ForgeFoodView: View {
         openedAdd = true
         showAdd = true
     }
-    private func askSetup() { setupAfterSettings = true }
     private func settingsClosed() {
         reloadGoals()
-        if setupAfterSettings {
-            setupAfterSettings = false
-            showSetup = true
-        }
     }
     private func setupClosed() {
         UserDefaults.standard.set(true, forKey: FoodProductDataPrefs.setupDoneKey)

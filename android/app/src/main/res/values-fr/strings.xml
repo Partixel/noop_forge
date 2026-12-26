@@ -9389,4 +9389,6 @@ Tracer chaque série comme évolution par rapport à sa propre première mesure 
     <string name="diet_keep_failed_note">Ton plan continue. Réessaie dans un instant.</string>
     <string name="forge_rest_context">Ton score tient aussi compte de l’efficacité et de la régularité du sommeil, ainsi que du temps en sommeil profond et paradoxal.</string>
     <string name="forge_log_generic_kind">Entraînement</string>
+    <string name="sleep_settings_detail">Réveil, rappel pour décompresser et détection des siestes</string>
+    <string name="nutrition_settings_detail">Données alimentaires, planification des repas et énergie</string>
 </resources>

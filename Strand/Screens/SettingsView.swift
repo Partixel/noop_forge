@@ -568,7 +568,15 @@ struct SettingsPageContent: View, Equatable {
         if NoopVisualStyle.skin == .forge {
             switch page {
             case .profile: AutomationsView(scope: .cycle)
-            case .calculations: AutomationsView(scope: .naps)
+            case .calculations:
+                SettingsList {
+                    NavigationLink {
+                        ForgeSleepSettingsView()
+                    } label: {
+                        SettingsLinkLabel(icon: SettingsIcon("bed.double", topic: .sleep), title: Text("Sleep"))
+                    }
+                    .buttonStyle(.plain)
+                }
             case .lab: AutomationsView(scope: .rhythm)
             default: EmptyView()
             }

@@ -171,4 +171,58 @@ struct ForgeHowScoresView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+struct ForgeSleepSettingsView: View {
+    var body: some View {
+        ScreenScaffold(title: "Sleep") {
+            SettingsList {
+                NavigationLink {
+                    SmartAlarmView()
+                } label: {
+                    SettingsLinkLabel(icon: SettingsIcon("alarm", topic: .sleep), title: Text("Alarms"))
+                }
+                .buttonStyle(.plain)
+            }
+            AutomationsView(scope: .naps)
+        }
+    }
+}
+
+struct ForgeNutritionSettingsView: View {
+    @EnvironmentObject private var repo: Repository
+    @EnvironmentObject private var profile: ProfileStore
+    var model: ForgeFoodModel = .tabModel
+    @State private var foodData = false
+    @State private var planning = false
+    @State private var setup = false
+    @State private var setupAfterFoodData = false
+
+    var body: some View {
+        ScreenScaffold(title: "Nutrition") {
+            SettingsList {
+                Button { foodData = true } label: {
+                    SettingsLinkLabel(icon: SettingsIcon("fork.knife", topic: .food), title: Text("Food data"))
+                }
+                .buttonStyle(.plain)
+                Button { planning = true } label: {
+                    SettingsLinkLabel(icon: SettingsIcon("list.clipboard", topic: .food), title: Text("Plan your diet"))
+                }
+                .buttonStyle(.plain)
+                .disabled(!model.loaded)
+            }
+        }
+        .task { if !model.loaded { await model.load(repo: repo, profile: Repository.analyticsProfile(profile)) } }
+        .sheet(isPresented: $foodData, onDismiss: {
+            if setupAfterFoodData {
+                setupAfterFoodData = false
+                setup = true
+            }
+        }) {
+            FoodDataSettingsView { setupAfterFoodData = true }
+        }
+        .sheet(isPresented: $planning) { DietPlannerView(model: model, start: model.plan) }
+        .sheet(isPresented: $setup, onDismiss: {
+            UserDefaults.standard.set(true, forKey: FoodProductDataPrefs.setupDoneKey)
+        }) { FoodSetupSheet() }
+    }
+}
 #endif

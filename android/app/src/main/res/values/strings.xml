@@ -2724,6 +2724,8 @@
     <string name="forge_settings_add">Add</string>
     <string name="forge_settings_steps_detail">How the strap\'s step estimate is calibrated</string>
     <string name="forge_settings_scores">Scores</string>
+    <string name="sleep_settings_detail">Alarm, wind-down nudge and nap detection</string>
+    <string name="nutrition_settings_detail">Food data and diet planning</string>
     <string name="forge_settings_sleep">Sleep</string>
     <string name="forge_settings_hrv_night">Whole night</string>
     <string name="forge_settings_hrv_deep">Deep sleep</string>

@@ -9461,4 +9461,6 @@ Wykreślenie każdej serii jako zmiany względem jej własnego pierwszego pomiar
     <string name="diet_keep_failed_note">Twój plan nadal trwa. Spróbuj ponownie za chwilę.</string>
     <string name="forge_rest_context">Wynik uwzględnia też efektywność i regularność snu oraz czas snu głębokiego i fazy REM.</string>
     <string name="forge_log_generic_kind">Trening</string>
+    <string name="sleep_settings_detail">Alarm, przypomnienie o wyciszeniu i wykrywanie drzemek</string>
+    <string name="nutrition_settings_detail">Dane żywności, planowanie diety i energia</string>
 </resources>

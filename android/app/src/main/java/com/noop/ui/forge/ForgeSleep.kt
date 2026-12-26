@@ -1,5 +1,7 @@
 package com.noop.ui.forge
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import com.noop.analytics.ClockFormat
 import com.noop.analytics.StagePercentages
 import com.noop.ui.ClockPrefs
@@ -23,9 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -74,7 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.runtime.collectAsState
 import com.noop.R
-import com.noop.ui.NapDetectionCard
+import com.noop.ui.PendingNapReviews
 import com.noop.core.CoreRead
 import androidx.compose.runtime.produceState
 import com.noop.core.CoreGoals
@@ -235,12 +234,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
     ForgeJetLagOverlay(jetLag) { jetLag = false }
     if (alarms) {
         ForgeOverlayPage(onDismiss = { alarms = false }) {
-            ForgeSceneBackdrop(ForgeBackdrop.Sky) {
-                androidx.activity.compose.BackHandler { alarms = false }
-                Hosted(stringResource(R.string.nav_alarms), onBack = { alarms = false }) {
-                    com.noop.ui.SmartAlarmScreen(viewModel)
-                }
-            }
+            ForgeSettings(viewModel, onClose = { alarms = false }, initialPage = ForgeSettingsPage.Sleep)
         }
     }
     if (debtPage) ForgeOverlayPage(onDismiss = { debtPage = false }) {
@@ -282,11 +276,16 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
     }
     val now = java.time.ZonedDateTime.now(zone)
     val isLastNight = night?.let { com.noop.ui.isLastNight(it.endTs, now) } == true
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose { SleepArrival.finishWindDown() }
+    LaunchedEffect(SleepArrival.windDown) {
+        if (SleepArrival.windDown) {
+            alarms = true
+            SleepArrival.finishWindDown()
+        }
     }
     val notificationsCard: @Composable () -> Unit = {
-        WindDownTarget(viewModel, padding, ready = model != null) { alarms = true }
+        SettingsCard(null, null) {
+            LinkRow(stringResource(R.string.nav_sleep), stringResource(R.string.sleep_settings_detail)) { alarms = true }
+        }
     }
     // The heading sits on the night band; everything below it on one canvas sheet with a rounded top, as on iOS
     // (`restHero` over `sleepNightTopBackground`, then `canvasSheet`).
@@ -298,6 +297,7 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
                           coach = CoachPage("sleep", wakeDay?.toString()), viewModel = viewModel)
             }
         }
+        Box(Modifier.padding(horizontal = ForgeMetrics.screenPadding)) { PendingNapReviews(viewModel) }
         HistoryProgress()
         // The new design pages the nights in one line under the tab header, as iOS's `nightNavigator`; the shipped
         // design keeps its own titled header over the scene.
@@ -442,7 +442,6 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         }
         ForgeGoalsContextCard("sleep")
         notificationsCard()
-        NapDetectionCard(viewModel)
         // The arrangeable cards in the saved order, minus the hidden ones (`SleepLayoutDefaults`).
         sections.forEach { section ->
             when (section) {
@@ -1017,15 +1016,6 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
     val arrange = rememberPageArrange(com.noop.core.CorePageLayout.SLEEP)
     val tonightAnchor = remember { BringIntoViewRequester() }
     val historyAnchor = remember { BringIntoViewRequester() }
-    // Keep the card available for this visit without changing a hidden Tonight section.
-    var temporaryCard by remember { mutableStateOf(false) }
-    val requested = SleepArrival.windDown
-    LaunchedEffect(requested, arrange.loaded) {
-        if (requested && arrange.loaded) {
-            arrange.arranging = false
-            temporaryCard = "tonight" !in arrange.shown
-        }
-    }
     if (arrange.arranging) {
         ForgeArrangeBoard(arrange, Forge.colors.rest)
     } else {
@@ -1045,10 +1035,7 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                 }
             }
         }
-        if (arrange.loaded && "tonight" !in shown) {
-            if (temporaryCard) notificationsCard()
-            NapDetectionCard(viewModel)
-        }
+        if (arrange.loaded && "tonight" !in shown) notificationsCard()
         shown.forEach { section ->
             val anchor = when (section) {
                 "tonight" -> Modifier.bringIntoViewRequester(tonightAnchor)
@@ -1106,7 +1093,6 @@ private fun NewDesignSleep(viewModel: com.noop.ui.AppViewModel, night: CoreRead.
                         }
                         SleepDebtLedger(onDebt)
                         notificationsCard()
-                        NapDetectionCard(viewModel)
                         ForgeSleepMarkCard(viewModel)
                     }
                     "history" -> {
@@ -1198,26 +1184,5 @@ private fun SleepShortcut(@androidx.annotation.StringRes title: Int, icon: andro
         Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = Forge.colors.rest)
         Spacer(Modifier.width(ForgeMetrics.space2))
         Text(stringResource(title), style = Forge.type.caption.copy(fontWeight = FontWeight.SemiBold), color = Forge.colors.rest)
-    }
-}
-
-/** Wait for the night and layout before scrolling, since both change the height above the card. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun WindDownTarget(viewModel: com.noop.ui.AppViewModel, padding: PaddingValues, ready: Boolean, onAlarms: () -> Unit) {
-    val anchor = remember { BringIntoViewRequester() }
-    var height by remember { mutableIntStateOf(0) }
-    Box(Modifier.bringIntoViewRequester(anchor).onSizeChanged { height = it.height }) {
-        SleepAlertsCard(viewModel, onAlarms)
-    }
-    if (SleepArrival.windDown && ready && height > 0) {
-        val clearance = with(androidx.compose.ui.platform.LocalDensity.current) { padding.calculateBottomPadding().toPx() }
-        LaunchedEffect(anchor) {
-            try {
-                anchor.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, 1f, height + clearance))
-            } finally {
-                SleepArrival.finishWindDown()
-            }
-        }
     }
 }

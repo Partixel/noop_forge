@@ -84,6 +84,7 @@ struct ForgeSleepView: View {
                     ForgeLargeHeader(title: "Sleep", onProfile: onProfile) {
                         ForgeTabActions(tab: .sleep, page: .sleep, day: wakeKey)
                     }.id("forge-sleep-top")
+                    AutomationsView(scope: .pendingNaps)
                     VStack(alignment: .leading, spacing: 14) {
                         // The page as one story (owner, 2026-11-28): last night, the night in detail, tonight, the
                         // weeks. The coach is the header's button; a second one under the tiles said the same.
@@ -822,7 +823,9 @@ struct ForgeSleepView: View {
                 .accessibilityHint(Text("Opens your sleep debt over time"))
             }
             ForgeGroup {
-                NavigationLink(value: MoreDestination.alarms) {
+                NavigationLink {
+                    ForgeSleepSettingsView()
+                } label: {
                     // The strap buzzes at the set time and looks for no light phase, so the row promises none.
                     NextAlarmStatement { alarm in
                         ForgeRow(systemImage: "alarm.fill", tint: ForgeColor.rest, title: String(localized: "Alarms"),
@@ -830,7 +833,9 @@ struct ForgeSleepView: View {
                     }
                 }
                 ForgeRowDivider(inset: 56)
-                NavigationLink(value: MoreDestination.alarms) {
+                NavigationLink {
+                    ForgeSleepSettingsView()
+                } label: {
                     ForgeRow(systemImage: "moon.fill", tint: ForgeColor.rest, title: String(localized: "Wind down"),
                              subtitle: reminderText, plainMark: true)
                 }

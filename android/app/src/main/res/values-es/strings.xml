@@ -9390,4 +9390,6 @@ Trazar cada serie como cambio respecto a su propia primera medición los pone en
     <string name="diet_keep_failed_note">Tu plan sigue en marcha. Vuelve a intentarlo en un momento.</string>
     <string name="forge_rest_context">Tu puntuación también refleja la eficiencia y la regularidad del sueño y el tiempo en sueño profundo y REM.</string>
     <string name="forge_log_generic_kind">Entrenamiento</string>
+    <string name="sleep_settings_detail">Alarma, recordatorio para relajarte y detección de siestas</string>
+    <string name="nutrition_settings_detail">Datos de alimentos, planificación de la dieta y energía</string>
 </resources>

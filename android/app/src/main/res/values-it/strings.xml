@@ -9358,4 +9358,6 @@ Tracciare ogni serie come variazione rispetto alla propria prima misurazione le 
     <string name="diet_keep_failed_note">Il tuo piano continua. Riprova tra poco.</string>
     <string name="forge_rest_context">Il punteggio tiene conto anche dell’efficienza e della regolarità del sonno e del tempo in sonno profondo e REM.</string>
     <string name="forge_log_generic_kind">Allenamento</string>
+    <string name="sleep_settings_detail">Sveglia, promemoria per rilassarti e rilevamento dei sonnellini</string>
+    <string name="nutrition_settings_detail">Dati alimentari, piano alimentare ed energia</string>
 </resources>

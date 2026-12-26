@@ -89,8 +89,11 @@ enum NapReviewStore {
     }
 
     static func pending(now: Int = Int(Date().timeIntervalSince1970), _ d: UserDefaults = .standard) -> [PendingNap] {
-        let items = (try? JSONDecoder().decode([PendingNap].self,
-                                               from: d.data(forKey: pendingKey) ?? Data())) ?? []
+        pending(data: d.data(forKey: pendingKey) ?? Data(), now: now)
+    }
+
+    static func pending(data: Data, now: Int = Int(Date().timeIntervalSince1970)) -> [PendingNap] {
+        let items = (try? JSONDecoder().decode([PendingNap].self, from: data)) ?? []
         return retained(items, now: now)
     }
 

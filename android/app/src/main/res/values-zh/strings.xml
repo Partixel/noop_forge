@@ -9192,4 +9192,6 @@ NOOP 不设定固定阈值，而是从你自己的序列中读取该部位连续
     <string name="diet_keep_failed_note">你的计划仍在进行。请稍后再试。</string>
     <string name="forge_rest_context">评分还考虑睡眠效率、规律性以及深睡和快速眼动睡眠的时长。</string>
     <string name="forge_log_generic_kind">锻炼</string>
+    <string name="sleep_settings_detail">闹钟、睡前放松提醒和小睡检测</string>
+    <string name="nutrition_settings_detail">食物数据、饮食计划与能量</string>
 </resources>

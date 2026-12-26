@@ -514,7 +514,7 @@ internal fun FeatureShortcut(
 }
 
 @Composable
-internal fun NotificationsSection(viewModel: AppViewModel, onOpen: (ForgeSettingsSub) -> Unit) {
+internal fun NotificationsSection(viewModel: AppViewModel, onOpen: (ForgeSettingsSub) -> Unit, onOpenPage: (ForgeSettingsPage) -> Unit) {
     NotificationsOffCard()
     // How much the app says on its own leads the page: every voice below asks it first (iOS `CounterpartSettingsEntry.dial`).
     SettingsCard(title = null, blurb = null) {
@@ -532,17 +532,11 @@ internal fun NotificationsSection(viewModel: AppViewModel, onOpen: (ForgeSetting
     SettingsCard(null, null) {
         NotificationShortcut(NotificationTarget.Training, R.string.training_notifications)
         RowDivider()
-        FeatureShortcut(R.string.food_reminder_channel) { close ->
-            ForgeSceneBackdrop(ForgeBackdrop.Sky) {
-                var setup by rememberSaveable { mutableStateOf(false) }
-                androidx.activity.compose.BackHandler(setup) { setup = false }
-                if (setup) ForgeFoodSetupPage { setup = false }
-                else ForgeFoodDataPage(onBack = close, onSetup = { setup = true }, showNotifications = true)
-            }
-        }
+        LinkRow(stringResource(R.string.food_reminder_channel), null,
+                trailingIcon = Icons.Rounded.OpenInNew) { onOpen(ForgeSettingsSub.FoodReminders) }
         RowDivider()
         LinkRow(stringResource(R.string.l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f), null,
-                trailingIcon = Icons.Rounded.OpenInNew) { SleepArrival.requestWindDown() }
+                trailingIcon = Icons.Rounded.OpenInNew) { onOpenPage(ForgeSettingsPage.Sleep) }
         RowDivider()
         FeatureShortcut(R.string.forge_body_title) { close ->
             ForgeSceneBackdrop(ForgeBackdrop.Sky) {

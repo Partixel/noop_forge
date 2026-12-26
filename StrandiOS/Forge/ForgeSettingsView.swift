@@ -65,6 +65,18 @@ struct ForgeSettingsView<DeviceRow: View>: View {
                 // Goals live on the "You" page since 2026-12-05; one home, not two.
                 group("Plan and coach") {
                     pageRow(.training)
+                    NavigationLink {
+                        ForgeSleepSettingsView()
+                    } label: {
+                        SettingsLinkLabel(icon: SettingsIcon("bed.double", topic: .sleep), title: Text("Sleep"))
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink {
+                        ForgeNutritionSettingsView()
+                    } label: {
+                        SettingsLinkLabel(icon: SettingsIcon("fork.knife", topic: .food), title: Text("Nutrition"))
+                    }
+                    .buttonStyle(.plain)
                     pageRow(.coach, value: coachEnabled ? String(localized: "On") : String(localized: "Off"))
                 }
                 // One "Strap" entry above holds the strap, its actions, battery and recording and the devices

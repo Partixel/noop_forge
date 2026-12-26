@@ -39,12 +39,6 @@ import com.noop.analytics.ClockFormat
 
 // MARK: - On-device nap detection (PR #569 reimpl under NoopApp)
 
-/**
- * The nap-detection automation: a toggle plus the REVIEW queue. Detection runs on the offload hook
- * (WhoopBleClient.maybeDetectNaps → the pure NapDetector); a confident NAP is queued in NapStore and shown
- * here as a card the user ACCEPTS (→ a manual nap session, the #508 path) or DISMISSES. The engine never
- * auto-writes a session, and an INCONCLUSIVE window queues nothing — honest by construction.
- */
 @Composable
 internal fun NapDetectionCard(viewModel: AppViewModel) {
     val enabled by viewModel.napDetectionEnabled.collectAsStateWithLifecycle()
@@ -59,25 +53,22 @@ internal fun NapDetectionCard(viewModel: AppViewModel) {
             checked = enabled,
             onChange = viewModel::setNapDetectionEnabled,
         )
-        if (enabled) {
-            val scope = rememberCoroutineScope()
-            val pending by viewModel.pendingNaps.collectAsStateWithLifecycle(initialValue = emptyList())
-            if (pending.isEmpty()) {
-                RowDivider()
-                Text(
-                    uiString(R.string.l10n_automations_screen_no_naps_to_review_detected_naps_2e82e9fc),
-                    style = NoopType.footnote, color = Palette.textTertiary,
-                )
-            } else {
-                pending.forEach { nap ->
-                    RowDivider()
-                    NapReviewRow(
-                        nap = nap,
-                        onAccept = { scope.launch { viewModel.acceptDetectedNap(nap) } },
-                        onDismiss = { viewModel.dismissDetectedNap(nap) },
-                    )
-                }
-            }
+    }
+}
+
+@Composable
+internal fun PendingNapReviews(viewModel: AppViewModel) {
+    val pending by viewModel.pendingNaps.collectAsStateWithLifecycle(initialValue = emptyList())
+    if (pending.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    SettingsCard(title = uiString(R.string.l10n_automations_screen_nap_detection_ca2dedf5), blurb = null) {
+        pending.forEachIndexed { index, nap ->
+            if (index > 0) RowDivider()
+            NapReviewRow(
+                nap = nap,
+                onAccept = { scope.launch { viewModel.acceptDetectedNap(nap) } },
+                onDismiss = { viewModel.dismissDetectedNap(nap) },
+            )
         }
     }
 }

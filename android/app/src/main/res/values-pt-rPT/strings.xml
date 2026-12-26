@@ -9382,4 +9382,6 @@ Traçar cada série como variação face à sua própria primeira medição colo
     <string name="diet_keep_failed_note">O teu plano continua. Tenta de novo daqui a pouco.</string>
     <string name="forge_rest_context">A pontuação também reflete a eficiência e a regularidade do sono e o tempo em sono profundo e REM.</string>
     <string name="forge_log_generic_kind">Treino</string>
+    <string name="sleep_settings_detail">Alarme, lembrete para descontrair e deteção de sestas</string>
+    <string name="nutrition_settings_detail">Dados dos alimentos, planeamento da dieta e energia</string>
 </resources>

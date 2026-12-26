@@ -9462,4 +9462,6 @@ NOOP не задаёт фиксированный порог, а берёт ег
     <string name="diet_keep_failed_note">План продолжается. Попробуй ещё раз чуть позже.</string>
     <string name="forge_rest_context">Оценка также учитывает эффективность и регулярность сна, время глубокого и быстрого сна.</string>
     <string name="forge_log_generic_kind">Тренировка</string>
+    <string name="sleep_settings_detail">Будильник, напоминание о подготовке ко сну и обнаружение дневного сна</string>
+    <string name="nutrition_settings_detail">Данные о продуктах, планирование рациона и энергия</string>
 </resources>
