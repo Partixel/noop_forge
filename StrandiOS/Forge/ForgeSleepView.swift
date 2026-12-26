@@ -826,22 +826,21 @@ struct ForgeSleepView: View {
         return String(localized: "Reminder at \(at.formatted(.dateTime.hour().minute().locale(AppLanguage.activeLocale)))")
     }
 
-    /// Tonight as one block: when to go to bed, the balance behind it, the alarm and the night's marks.
     @ViewBuilder
     private var napSettingsShortcut: some View {
         if !repo.activeDeviceIsAppleWatch {
-            NavigationLink {
-                ScreenScaffold(title: "Nap check") {
-                    AutomationsView(scope: .naps)
+            SettingsList {
+                NavigationLink {
+                    ForgeSleepSettingsView()
+                } label: {
+                    AboutRowLabel(symbol: "powersleep", topic: .sleep, title: Text("Nap check"), trailing: .external)
                 }
-            } label: {
-                ForgeRow(systemImage: "powersleep", tint: ForgeColor.rest,
-                         title: String(localized: "Nap check"), plainMark: true)
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 
+    /// Tonight as one block: when to go to bed, the balance behind it, the alarm and the night's marks.
     private var tonight: some View {
         VStack(alignment: .leading, spacing: 14) {
             ForgeSectionTitle(title: "Tonight")

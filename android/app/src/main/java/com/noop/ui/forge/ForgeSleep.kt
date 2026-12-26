@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.History
@@ -175,7 +176,6 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         })
     }
     var customizing by remember { mutableStateOf(false) }
-    var napSettings by remember { mutableStateOf(false) }
     var alarmSettings by remember { mutableStateOf(false) }
     var alarms by remember { mutableStateOf(false) }
     // The jet-lag plan (wave 2), from "All in Sleep" as on iOS.
@@ -234,11 +234,6 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
         SleepLayoutDefaults.visible(SleepLayoutPrefs.orderRaw(context), SleepLayoutPrefs.hiddenRaw(context))
     }
     ForgeJetLagOverlay(jetLag) { jetLag = false }
-    if (napSettings) {
-        ForgeOverlayPage(onDismiss = { napSettings = false }) {
-            ForgeSettings(viewModel, onClose = { napSettings = false }, initialSub = ForgeSettingsSub.NapDetection)
-        }
-    }
     if (alarmSettings) {
         ForgeOverlayPage(onDismiss = { alarmSettings = false }) {
             ForgeSettings(viewModel, onClose = { alarmSettings = false }, initialSub = ForgeSettingsSub.Alarms)
@@ -296,7 +291,8 @@ fun ForgeSleepScreen(padding: PaddingValues, width: ForgeWidth, viewModel: com.n
     }
     val napShortcut: @Composable () -> Unit = {
         SettingsCard(null, null) {
-            LinkRow(stringResource(R.string.l10n_automations_screen_nap_detection_ca2dedf5), null) { napSettings = true }
+            LinkRow(stringResource(R.string.l10n_automations_screen_nap_detection_ca2dedf5), null,
+                    trailingIcon = Icons.Rounded.OpenInNew) { alarms = true }
         }
     }
     val notificationsCard: @Composable () -> Unit = {
