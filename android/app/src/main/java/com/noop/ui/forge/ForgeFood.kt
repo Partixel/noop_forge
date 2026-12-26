@@ -461,9 +461,9 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
     }
     if (settingsSub != null) {
         ForgeSettings(viewModel, initialSub = settingsSub, onClose = {
-                settingsSub = null
-                reload()
-            })
+            settingsSub = null
+            reload()
+        })
         return
     }
     val currentPlan = dietPlan
@@ -552,9 +552,6 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
                                onBack = { showNutrients = false })
         return
     }
-    // A changed setting (the fixed goal, the split) changes the day's goal, which the core resolves: the
-    // revision is what re-asks it.
-    fun reloadGoals() { revision++ }
     // Every delete on the page goes through the undo bar: hidden at once, written when the bar goes (iOS
     // `ForgeFoodModel.deleteWithUndo`). A pot portion goes whole; the core hides it so.
     fun deleteWithUndo(entries: List<CoreFood.Entry>, label: String, wholeMeal: Boolean) {
@@ -575,7 +572,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
     }
     if (setup) {
         val close = {
-            markFoodSetupDone(context); setup = false; reloadGoals()
+            markFoodSetupDone(context); setup = false; reload()
             if (addAfterSetup) { addAfterSetup = false; adding = true }
         }
         BackHandler(onBack = close)
@@ -1770,7 +1767,7 @@ internal fun DietPlannerSettings(onBack: () -> Unit) {
             androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     } else {
-        ForgeDietPlanner(ready.plan, ready.burnKcal, ready.kcalPerKg, onBack) { onBack() }
+        ForgeDietPlanner(ready.plan, ready.burnKcal, ready.kcalPerKg, onBack)
     }
 }
 

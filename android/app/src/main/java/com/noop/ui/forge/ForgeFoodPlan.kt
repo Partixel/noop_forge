@@ -353,8 +353,7 @@ private fun NumbersCard(r: CoreDietPlan.Resolved, hide: Boolean) {
 /** The guided planner: one question a step, pictures, a live readout of calories and effort, a forecast at the end. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ForgeDietPlanner(start: CoreDietPlan.Plan?, burnKcal: Double?, kcalPerKg: Double?, onClose: () -> Unit,
-                              onSaved: (CoreDietPlan.Plan) -> Unit) {
+internal fun ForgeDietPlanner(start: CoreDietPlan.Plan?, burnKcal: Double?, kcalPerKg: Double?, onClose: () -> Unit) {
     val context = LocalContext.current
     val colors = Forge.colors
     val person = remember { dietPerson(context) }
@@ -567,7 +566,7 @@ internal fun ForgeDietPlanner(start: CoreDietPlan.Plan?, burnKcal: Double?, kcal
                         if (step < steps - 1) { step++; if (skipped(step)) step++ } else {
                             val saved = draft.copy(startWeightKg = person.weightKg,
                                 startDay = if (start == null || start.goal != draft.goal || start.form != draft.form) logicalDayNow().toString() else draft.startDay)
-                            CoreDietPlan.save(context, saved); onSaved(saved)
+                            CoreDietPlan.save(context, saved); onClose()
                         }
                     }.padding(horizontal = 28.dp, vertical = 14.dp)) {
                     Text(stringResource(if (step < steps - 1) R.string.diet_next else R.string.diet_start_plan), style = Forge.type.headline, color = colors.onAccent)
