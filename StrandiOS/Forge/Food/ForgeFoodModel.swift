@@ -419,11 +419,9 @@ final class ForgeFoodModel {
         burnRevision += 1
         male = profile.sex.lowercased() == "male" ? true : profile.sex.lowercased() == "female" ? false : nil
         basalKcal = Calories.bmrKcalPerDay(profile: profile)
-        references = FoodReference.values(profileSex: profile.sex, age: Int(profile.age), weightKg: profile.weightKg,
-                                          heightCm: profile.heightCm, energyKcal: calories?.kcal)
         await dayParts
         await catalog
-        await readGoalParts(store: store)
+        await readGoalParts(store: store, profile: profile)
         loaded = true
         // Photos of carts that were never saved, once they are a day old.
         if let photos = FoodPhotoStore.appDefault, let kept = try? await store.allFoodPhotoIds() {
@@ -606,6 +604,14 @@ final class ForgeFoodModel {
         savePlan(current)
     }
 
+    /// Refresh a loaded tab after settings edits without reloading meals or the energy plan.
+    func refreshGoals(repo: Repository, profile: UserProfile) async {
+        guard loaded, let store = await repo.storeHandle() else { return }
+        fixedKcal = await CalorieGoal.kcal(store: store)
+        baseCalories = FoodTargets.calories(fixedKcal: fixedKcal, plan: plannedCalories)
+        await readGoalParts(store: store, profile: profile)
+    }
+
     func reload(repo: Repository) async {
         guard let store = await repo.storeHandle() else { return }
         await reload(store: store)
@@ -635,7 +641,11 @@ final class ForgeFoodModel {
     }
 
     /// Readings that stand on the goals: the widget, the notes and the nutrient report.
-    private func readGoalParts(store: WhoopStore) async {
+    private func readGoalParts(store: WhoopStore, profile: UserProfile? = nil) async {
+        if let profile {
+            references = FoodReference.values(profileSex: profile.sex, age: Int(profile.age), weightKg: profile.weightKg,
+                                              heightCm: profile.heightCm, energyKcal: calories?.kcal)
+        }
         publishWidget()
         await loadQuality(store: store)
         if !references.isEmpty {

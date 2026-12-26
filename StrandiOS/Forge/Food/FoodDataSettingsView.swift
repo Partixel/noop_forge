@@ -89,7 +89,8 @@ struct ForgeNutritionSettingsView: View {
     @AppStorage(DietPlan.storageKey) private var planRaw = ""
     /// The fixed calorie goal lives in the core (`CalorieGoal`, D2), read when the page opens and written on change.
     @State private var fixedKcal = 0.0
-    @State private var goalLoaded = false
+    @State private var goalWrite: Task<Void, Never>?
+    @State private var splitEdited = false
     @AppStorage(FoodTargets.Keys.proteinPercent) private var proteinPercent = FoodTargets.defaultSplit.protein
     @AppStorage(FoodTargets.Keys.carbsPercent) private var carbsPercent = FoodTargets.defaultSplit.carbs
     @AppStorage(FoodTargets.Keys.fatPercent) private var fatPercent = FoodTargets.defaultSplit.fat
@@ -103,7 +104,8 @@ struct ForgeNutritionSettingsView: View {
     var body: some View {
         Form {
             if !FoodGoalAuthority.planSetsGoals(planRaw: planRaw) {
-                FoodGoalsSection(fixedKcal: $fixedKcal, protein: $proteinPercent, carbs: $carbsPercent, fat: $fatPercent) {
+                FoodGoalsSection(fixedKcal: Binding(get: { fixedKcal }, set: saveGoal),
+                                 protein: $proteinPercent, carbs: $carbsPercent, fat: $fatPercent) {
                     goalLinks
                 }
             } else {
@@ -144,7 +146,8 @@ struct ForgeNutritionSettingsView: View {
         .navigationTitle("Nutrition")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadGoal() }
-        .onChange(of: fixedKcal) { _, kcal in saveGoal(kcal) }
+        .onChange(of: [proteinPercent, carbsPercent, fatPercent]) { splitEdited = true }
+        .onDisappear(perform: refreshEditedGoals)
         .sheet(isPresented: $foodData) { FoodDataSettingsView() }
         .sheet(isPresented: $planning) {
             if model.loaded {
@@ -175,17 +178,29 @@ struct ForgeNutritionSettingsView: View {
     private func loadGoal() async {
         guard let store = await repo.storeHandle() else { return }
         let legacy = UserDefaults.standard.double(forKey: FoodTargets.Keys.calories)
-        fixedKcal = await CalorieGoal.read(store: store, adopting: legacy) ?? 0
-        goalLoaded = true
+        let stored = await CalorieGoal.read(store: store, adopting: legacy)
+        if goalWrite == nil { fixedKcal = stored ?? 0 }
     }
 
     private func saveGoal(_ kcal: Double) {
-        guard goalLoaded else { return }
-        Task {
-            guard let store = await repo.storeHandle() else { return }
-            await CalorieGoal.set(store: store, kcal: kcal)
-            // Only the backup's echo: settings.json still carries the goal for older apps; nothing reads it here.
+        fixedKcal = kcal
+        let previous = goalWrite
+        goalWrite = Task {
+            await previous?.value
+            guard let store = await repo.storeHandle(),
+                  await CalorieGoal.set(store: store, kcal: kcal) else { return }
             UserDefaults.standard.set(kcal, forKey: FoodTargets.Keys.calories)
+        }
+    }
+
+    private func refreshEditedGoals() {
+        let pending = goalWrite
+        guard pending != nil || splitEdited else { return }
+        goalWrite = nil
+        splitEdited = false
+        Task {
+            await pending?.value
+            await model.refreshGoals(repo: repo, profile: Repository.analyticsProfile(profile))
         }
     }
 

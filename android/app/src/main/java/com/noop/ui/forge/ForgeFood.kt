@@ -290,7 +290,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
             }
         }
     }
-    LaunchedEffect(day, dietPlan, planInputs, burnedByDay, energyPlan, revision) {
+    LaunchedEffect(day, dietPlan, planInputs, burnedByDay, energyPlan, revision, foodGoalRevision) {
         val shown = day
         goals = ForgeTabCache.put("food.goals.$shown", withContext(Dispatchers.IO) {
             CoreDietPlan.dayGoal(context, dietPlan, dietPerson(context), planInputs.first, planInputs.second,
@@ -314,7 +314,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
             }
         }
     }
-    LaunchedEffect(week, dietPlan, planInputs, burnedByDay, energyPlan, revision) {
+    LaunchedEffect(week, dietPlan, planInputs, burnedByDay, energyPlan, revision, foodGoalRevision) {
         val days = week?.days?.map { it.day } ?: return@LaunchedEffect
         weekGoals = withContext(Dispatchers.IO) {
             days.mapNotNull { d ->
@@ -323,7 +323,7 @@ internal fun ForgeFoodPage(onBack: () -> Unit, onOpenBody: () -> Unit = {}, asTa
             }.toMap()
         }
     }
-    LaunchedEffect(day, revision, goal, hiddenEntries) {
+    LaunchedEffect(day, revision, goals, hiddenEntries) {
         // The figures first, kept for the next visit; the meal names, the hidden dishes and the nutrients after them,
         // read side by side so none waits on another.
         summary = withContext(Dispatchers.IO) { CoreFood.day(day.toString(), hiddenEntries) }
@@ -2030,6 +2030,8 @@ private fun downloadPack(context: android.content.Context, pack: OfferedPack): S
     }
 }
 
+private var foodGoalRevision by mutableIntStateOf(0)
+
 /** The calorie goal (the energy plan's, or a fixed number) and its split, as iOS `FoodGoalsSection`, same keys.
  *  The fixed goal lives in the core (`CalorieGoal`, D2); the preference keeps only its backup echo. */
 @Composable
@@ -2041,34 +2043,50 @@ private fun FoodGoalsCard(links: @Composable () -> Unit) {
         return
     }
     val prefs = remember { com.noop.ui.NoopPrefs.of(context) }
-    val scope = rememberCoroutineScope()
+    var edited by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            // Refresh once on leaving, behind any outstanding calorie writes.
+            if (edited) ForgeWrites.run(after = { foodGoalRevision++ }) {}
+        }
+    }
     var fixed by remember { mutableStateOf(0.0) }
+    var goalLoaded by remember { mutableStateOf(false) }
     var protein by remember { mutableStateOf(prefs.getFloat("food.goal.proteinPercent", 25f).toDouble()) }
     var carbs by remember { mutableStateOf(prefs.getFloat("food.goal.carbsPercent", 45f).toDouble()) }
     var fat by remember { mutableStateOf(prefs.getFloat("food.goal.fatPercent", 30f).toDouble()) }
     LaunchedEffect(Unit) {
         val legacy = prefs.getFloat("food.goal.kcal", 0f).toDouble().takeIf { it > 0 }
         fixed = withContext(Dispatchers.IO) { CoreFood.calorieGoal(legacy) } ?: 0.0
+        goalLoaded = true
     }
-    fun save() {
-        val kcal = fixed
-        // The preference is only the backup's echo (settings.json still carries the goal for older apps).
-        prefs.edit().putFloat("food.goal.kcal", kcal.toFloat()).putFloat("food.goal.proteinPercent", protein.toFloat())
+    fun saveFixed(kcal: Double) {
+        fixed = kcal
+        edited = true
+        ForgeWrites.run {
+            if (CoreFood.setCalorieGoal(kcal)) {
+                // Keep the backup value for older apps.
+                prefs.edit().putFloat("food.goal.kcal", kcal.toFloat()).apply()
+            }
+        }
+    }
+    fun saveSplit() {
+        edited = true
+        prefs.edit().putFloat("food.goal.proteinPercent", protein.toFloat())
             .putFloat("food.goal.carbsPercent", carbs.toFloat()).putFloat("food.goal.fatPercent", fat.toFloat()).apply()
-        scope.launch(Dispatchers.IO) { CoreFood.setCalorieGoal(kcal) }
     }
     val total = (protein + carbs + fat).roundToInt()
     ForgeTitledCard(stringResource(R.string.food_goals), stringResource(if (fixed > 0) R.string.food_goal_fixed_note else R.string.food_goal_plan_note) +
         if (total != 100) " " + stringResource(R.string.food_goal_scaled, total) else "") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.food_goal_fixed), style = Forge.type.body, color = Forge.colors.text, modifier = Modifier.weight(1f))
-            Switch(fixed > 0, { on -> fixed = if (on) maxOf(fixed, 2_000.0) else 0.0; save() })
+            Switch(fixed > 0, { on -> saveFixed(if (on) 2_000.0 else 0.0) }, enabled = goalLoaded)
         }
         if (fixed > 0) GoalStepper(stringResource(R.string.food_goal_kcal), "${kcalText(fixed)} kcal",
-                                   { fixed = maxOf(1_200.0, fixed - 50); save() }, { fixed = minOf(6_000.0, fixed + 50); save() })
-        GoalStepper(stringResource(R.string.food_protein), "${protein.roundToInt()} %", { protein = maxOf(10.0, protein - 5); save() }, { protein = minOf(40.0, protein + 5); save() })
-        GoalStepper(stringResource(R.string.food_carbs), "${carbs.roundToInt()} %", { carbs = maxOf(20.0, carbs - 5); save() }, { carbs = minOf(65.0, carbs + 5); save() })
-        GoalStepper(stringResource(R.string.food_fat), "${fat.roundToInt()} %", { fat = maxOf(15.0, fat - 5); save() }, { fat = minOf(45.0, fat + 5); save() })
+                                   { saveFixed(maxOf(1_200.0, fixed - 50)) }, { saveFixed(minOf(6_000.0, fixed + 50)) })
+        GoalStepper(stringResource(R.string.food_protein), "${protein.roundToInt()} %", { protein = maxOf(10.0, protein - 5); saveSplit() }, { protein = minOf(40.0, protein + 5); saveSplit() })
+        GoalStepper(stringResource(R.string.food_carbs), "${carbs.roundToInt()} %", { carbs = maxOf(20.0, carbs - 5); saveSplit() }, { carbs = minOf(65.0, carbs + 5); saveSplit() })
+        GoalStepper(stringResource(R.string.food_fat), "${fat.roundToInt()} %", { fat = maxOf(15.0, fat - 5); saveSplit() }, { fat = minOf(45.0, fat + 5); saveSplit() })
         RowDivider()
         links()
     }
