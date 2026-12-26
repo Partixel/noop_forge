@@ -606,9 +606,6 @@ final class ForgeFoodModel {
         savePlan(current)
     }
 
-    /// After the goal settings changed.
-    func reloadGoals(repo: Repository, profile: UserProfile) async { await load(repo: repo, profile: profile) }
-
     func reload(repo: Repository) async {
         guard let store = await repo.storeHandle() else { return }
         await reload(store: store)

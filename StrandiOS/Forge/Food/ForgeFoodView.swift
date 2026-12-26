@@ -174,7 +174,7 @@ struct ForgeFoodView: View {
         }
         .onChange(of: inboxRevision, initial: true) { _, _ in openNextInbox() }
         .sheet(item: $addSlot) { FoodAddSheet(model: model, slot: $0).environmentObject(repo) }
-        .sheet(isPresented: $showSettings, onDismiss: settingsClosed) {
+        .sheet(isPresented: $showSettings) {
             FoodDataSettingsView()
         }
         .sheet(isPresented: $showSetup, onDismiss: setupClosed) { FoodSetupSheet() }
@@ -391,12 +391,8 @@ struct ForgeFoodView: View {
         openedAdd = true
         showAdd = true
     }
-    private func settingsClosed() {
-        reloadGoals()
-    }
     private func setupClosed() {
         UserDefaults.standard.set(true, forKey: FoodProductDataPrefs.setupDoneKey)
-        reloadGoals()
         openAddOnArrival()
     }
     private func logHabit() { Task { await model.logHabit(repo: repo) } }
@@ -415,7 +411,6 @@ struct ForgeFoodView: View {
             openNextInbox()
         }
     }
-    private func reloadGoals() { Task { await model.reloadGoals(repo: repo, profile: Repository.analyticsProfile(profile)) } }
     private func openSettings() { showSettings = true }
 
     /// A page showing today moves to the new today once the date has changed; another day stays where it was put.
